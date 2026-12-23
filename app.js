@@ -1014,7 +1014,7 @@ function consegna() {
 
 /* ================================================================== media scaricati: media/<id>.mp4 (vedi serve.py) */
 function loadMedia() {
-  if (!LOCAL_HTTP) return;
+  if (!LOCAL_HTTP || location.hostname.endsWith("github.io")) return;   // i video scaricati ci sono solo con serve.py
   fetch("api/media", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((j) => { if (j && typeof j === "object") { MEDIA = j; if (view === "corso") renderCorso(S.corso && S.corso.m); } }).catch(() => {});
 }
 
