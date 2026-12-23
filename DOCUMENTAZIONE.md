@@ -2,6 +2,16 @@
 
 Un sito statico (HTML, CSS e JavaScript senza librerie) più un piccolo server Python. Tutti i contenuti stanno in file Python leggibili in `tools/dati/`; `tools/build.py` li controlla, genera gli esercizi e scrive `dati.js`.
 
+## Le due versioni
+
+Arable contiene **Libanle** (il libanese) e **MSArable** (l'arabo standard). Ogni capitolo ha una versione: `"tutti"` (alfabeto, lettura, confronto), `"leb"` o `"msa"`. Il sito mostra solo i capitoli, le lezioni e gli esercizi della versione scelta (`S.ver` in `app.js`, `data-ver` su `<html>`, che in CSS cambia il colore delle bande con `--band`).
+
+- **Parole**: le parole di `parole.py` hanno il libanese e, quasi sempre, l'MSA. Un tema ha il capitolo di Libanle in `parole.TEMI` (o `None`) e quello di MSArable in `msa.TEMI_ESISTENTI`. In MSArable una forma MSA compare una volta sola: `build.py` segna con `mp` la prima. Le parole solo MSA stanno in `msa.PAROLE` e hanno `solo`.
+- **Esercizi**: gli id degli esercizi di MSArable cominciano con `ms-` (parole), `om-`/`fm-` (frasi), `pl-`/`ps-` (plurali), `dm-`/`dp-` (maṣdar e participi), `cm-<verbo>-` (coniugazioni), `gc-` (frasi da completare).
+- **Corso**: ogni modulo di `corso.py` ha `v`.
+- **Salvataggio**: le flashcard di MSArable hanno la chiave `m` + id della parola; filtri, sfida del giorno e prove sono per versione.
+- Aprendo un indirizzo dell'altra versione (`#impara-…`, `#es-…`, `#corso-…`) il sito cambia versione da solo.
+
 ## I file
 
 | File | Che cosa fa |
@@ -10,9 +20,12 @@ Un sito statico (HTML, CSS e JavaScript senza librerie) più un piccolo server P
 | `style.css` | La grafica: i colori della bandiera, il tema chiaro e quello scuro, il telefono. |
 | `app.js` | Tutta l'app: indirizzi, esercizi, sfida del giorno, flashcard, prova a tempo, corso, salvataggio. |
 | `dati.js` | Generato da `tools/build.py`: **non modificarlo a mano**. |
-| `serve.py` | Server locale sulla porta 8779: niente cache, richieste Range per i video, `/api/media`. |
+| `serve.py` | Server locale sulla porta 8779: niente cache, richieste Range per i video, `/api/media`. Con `--rete` si apre anche agli altri dispositivi della rete Wi-Fi e scrive l'indirizzo da usare sull'iPhone. |
 | `Mac/Apri ARABLE.command`, `Windows/Avvia ARABLE.bat`, `avvia.sh` | Accendono il server e aprono il browser. |
 | `icon.svg` | L'icona: la bandiera con il cedro. |
+| `icone/` | L'icona in PNG per l'iPhone (`apple-touch-icon.png`, 180 px) e per il manifest (192 e 512 px), senza angoli: li arrotonda il telefono. |
+| `manifest.webmanifest` | Nome, colori e icone per installare il sito sulla schermata Home. |
+| `sw.js` | Il service worker: prima la rete, poi la copia salvata; non salva i video di `media/`. Funziona su `https` e su `localhost`. |
 | `media/` | I video scaricati (`<id YouTube>.mp4`) e i loro sottotitoli (`.vtt`). |
 | `tools/dati/*.py` | I contenuti. |
 | `tools/build.py` | Controlla i contenuti e genera `dati.js`. |
@@ -23,12 +36,14 @@ Un sito statico (HTML, CSS e JavaScript senza librerie) più un piccolo server P
 | File | Dentro |
 | --- | --- |
 | `alfabeto.py` | Le 28 lettere (nome, forma, arabizi, suono, che cosa cambia in libanese, se è solare, se si lega, un esempio), hamza, tā' marbūṭa e alif maqṣūra, le harakāt, le cifre, ~60 parole vocalizzate per imparare a leggere, 20 regole di pronuncia MSA → libanese. |
-| `parole.py` | 589 parole in 27 temi: libanese in arabo, arabizi (le varianti separate da ` / `), italiano, MSA in arabo e in trascrizione, livello 1–3. |
+| `parole.py` | 728 parole in 33 temi: libanese in arabo, arabizi (le varianti separate da ` / `), italiano, MSA in arabo e in trascrizione, livello 1–3. `TEMI` dà il capitolo di Libanle (`None` se il tema è solo di MSArable). |
+| `msa.py` | MSArable: i 22 capitoli, il capitolo MSA dei temi di `parole.py`, 9 temi solo MSA (204 parole), 103 frasi, 41 frasi da completare, 35 plurali, 24 maṣdar e participi, 26 verbi regolari (forme I–X, le vocali le calcola `build.py`), 8 verbi deboli scritti a mano, 6 dialoghi, 20 curiosità. |
+| `msa_lezioni.py` | Le 39 lezioni di MSArable; il blocco `("coniugam", id)` mostra la tabella di un verbo MSA. |
 | `verbi.py` | 22 verbi libanesi coniugati al presente e al passato per le otto persone; il futuro lo calcola `build.py` (ra7 + presente senza b-). |
-| `frasi.py` | 121 frasi per capitolo (per «Metti in ordine» e «Capisci la frase») e 23 coppie MSA / libanese. |
-| `dialoghi.py` | 11 dialoghi con tre domande ciascuno: sono i boss dei capitoli. |
-| `libri.py` | Gli esercizi nati dai libri: 27 frasi MSA da completare (connettivi e negazione), 27 verbi da riconoscere per forma (I–X), 20 parole da ricondurre alla radice, 17 formule con la risposta fissa, 6 verbi MSA da coniugare (le forme con le vocali le calcola `build.py` dallo schema). |
-| `lezioni.py` | I 24 capitoli e le 51 lezioni di Impara, fatte di blocchi: `p`, `ex`, `tab`, `box`, `alfabeto`, `harakat`, `coniuga`, `parole`, `video`. |
+| `frasi.py` | 140 frasi libanesi per capitolo (per «Metti in ordine» e «Capisci la frase») e 23 coppie MSA / libanese. |
+| `dialoghi.py` | 15 dialoghi con tre domande ciascuno: sono i boss dei capitoli. |
+| `libri.py` | Gli esercizi nati dai libri: 27 frasi MSA da completare (connettivi e negazione), 27 verbi da riconoscere per forma (I–X), 20 parole da ricondurre alla radice, 17 formule con la risposta fissa. |
+| `lezioni.py` | I capitoli di Libanle e quelli comuni, con la versione (`"tutti"` o `"leb"`), e 55 lezioni fatte di blocchi: `p`, `ex`, `tab`, `box`, `alfabeto`, `harakat`, `coniuga`, `parole`, `video`. |
 | `corso.py` | Gli 8 canali YouTube e i 15 moduli del Corso, con gli id dei video e gli appunti. |
 | `fonti.py` | Libri, corsi e siti citati. |
 
@@ -38,7 +53,7 @@ Dopo ogni modifica:
 python3 tools/build.py
 ```
 
-Il build si ferma con un messaggio in italiano se trova un errore: una parola senza arabo o senza MSA, un id di video scritto male o ripetuto, una lezione che rimanda a un tema o a un verbo che non esiste, un capitolo senza esercizi, due opzioni uguali nella stessa domanda. Gli esercizi sono generati con un caso «con il seme» (l'id dell'esercizio), quindi lo stesso contenuto dà sempre le stesse domande e i progressi salvati restano validi.
+Il build si ferma con un messaggio in italiano se trova un errore: una parola senza arabo o senza MSA, una parola solo MSA che c'è già in `parole.py`, un id di video scritto male o ripetuto, una lezione che rimanda a un tema, a un verbo o a un capitolo che non esiste o che non c'è nella sua versione, un capitolo senza esercizi, due opzioni uguali nella stessa domanda. Gli esercizi sono generati con un caso «con il seme» (l'id dell'esercizio), quindi lo stesso contenuto dà sempre le stesse domande e i progressi salvati restano validi.
 
 ## Gli esercizi
 
@@ -82,8 +97,12 @@ Il Corso mostra, in quest'ordine:
 
 ## Voce
 
-`speechSynthesis` con la prima voce `ar-LB`, poi `ar-SY`, `ar-JO`, `ar-PS`, poi qualunque voce araba. Le voci di sistema leggono l'arabo standard, quindi sul libanese l'accento non è quello giusto (per esempio leggono la qāf dove un libanese fa il colpo di glottide).
+`speechSynthesis` con la prima voce `ar-LB`, poi `ar-SY`, `ar-JO`, `ar-PS`, poi qualunque voce araba. Le voci di sistema leggono l'arabo standard, quindi sul libanese l'accento non è quello giusto (per esempio leggono la qāf dove un libanese fa il colpo di glottide). Su iPhone Safari fa parlare la pagina solo dopo un tocco: al primo `touchend` `app.js` pronuncia una frase vuota e muta, e da lì il ▶ funziona.
+
+## iPhone
+
+`index.html` ha `viewport-fit=cover`, le meta `apple-mobile-web-app-*`, l'icona `apple-touch-icon` e il manifest. In `style.css` la barra in alto usa `env(safe-area-inset-top)`, quella in basso `env(safe-area-inset-bottom)`; sui telefoni (`hover: none` e `pointer: coarse`) i bottoni salgono a 42–50 px e il suggerimento dei tasti sparisce. Sotto i 430 px il nome «Arable» lascia posto all'interruttore delle versioni. Le flashcard si girano con un tocco e si valutano scorrendo.
 
 ## Grafica
 
-Pantone ufficiali della bandiera: rosso 485 C `#DA291C`, verde 356 C `#007A3D`. Le due bande rosse incorniciano ogni pagina (barra e piede) e la prima schermata di Oggi è la bandiera 1:2:1 con il cedro che tocca le due bande. Il verde è l'unico colore acceso; il rosso sui dati vuol dire solo «sbagliato». Caratteri: Anton per i titoli (come in PYTHONLE), Inter per il testo, Noto Naskh Arabic per l'arabo. Il cedro è disegnato in `app.js` (`cedarPaths`).
+Pantone ufficiali della bandiera: rosso 485 C `#DA291C`, verde 356 C `#007A3D`. In MSArable le bande sono verdi (`--band`). Le due bande rosse incorniciano ogni pagina (barra e piede) e la prima schermata di Oggi è la bandiera 1:2:1 con il cedro che tocca le due bande. Il verde è l'unico colore acceso; il rosso sui dati vuol dire solo «sbagliato». Caratteri: Anton per i titoli (come in PYTHONLE), Inter per il testo, Noto Naskh Arabic per l'arabo. Il cedro è disegnato in `app.js` (`cedarPaths`).

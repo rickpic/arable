@@ -2,10 +2,18 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#da291c">
+<!-- iPhone: si installa con Condividi › Aggiungi alla schermata Home e si apre a tutto schermo -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Arable">
+<meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-icon" href="icone/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
 <title>ARABLE</title>
-<meta name="claude:search" content="Arable è un sito per imparare l'arabo libanese e l'arabo standard (MSA), con lezioni in italiano, l'alfabeto da toccare e ascoltare, più di duemila esercizi, flashcard, una sfida al giorno e un corso di video YouTube diviso in moduli. È nei colori della bandiera libanese: bande rosse, bianco e il cedro verde. Ricorda Duolingo e Wordle.">
+<meta name="claude:search" content="Arable è un sito per imparare l'arabo in italiano, in due versioni: Libanle per il libanese e MSArable per l'arabo standard (MSA). Ha lezioni, l'alfabeto da toccare e ascoltare, quasi settemila esercizi, flashcard, una sfida al giorno e un corso di video YouTube diviso in moduli. È nei colori della bandiera libanese: bande rosse, bianco e il cedro verde. Ricorda Duolingo e Wordle.">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -21,6 +29,10 @@
     <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#fff"/></svg>
     <span translate="no">Arable</span>
   </button>
+  <div class="verswitch" id="verSw" role="group" aria-label="Versione">
+    <button data-ver="leb" aria-pressed="true" translate="no">Libanle</button>
+    <button data-ver="msa" aria-pressed="false" translate="no">MSArable</button>
+  </div>
   <nav class="navlinks" id="tabs" aria-label="Sezioni">
     <button data-go="oggi" class="on"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5V20a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/></svg><span>Oggi</span></button>
     <button data-go="impara"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5zM4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></svg><span>Impara</span></button>
@@ -117,7 +129,7 @@
 
   <!-- CORSO VIDEO -->
   <section id="vCorso" data-view="corso" class="screen hidden">
-    <header class="titlerow"><div><h1 class="title">Corso video</h1><p class="lede">Le migliori lezioni gratuite di libanese e di arabo standard su YouTube, in 15 moduli che seguono i capitoli di Impara, con gli appunti in italiano.</p></div></header>
+    <header class="titlerow"><div><h1 class="title">Corso video</h1><p class="lede" id="corsoLede"></p></div></header>
     <div class="corso">
       <aside class="panel side"><h2>Moduli</h2><div class="modlist" id="modList"></div></aside>
       <div class="corsomain">
@@ -155,7 +167,7 @@
     <div class="panel dict" style="margin-top:16px">
       <div class="cardhead"><h2>Dizionario</h2><span class="meta" id="dictCount"></span></div>
       <div class="search" style="margin-bottom:12px"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="dQ" autocomplete="off" spellcheck="false" placeholder="Cerca in italiano, arabizi o arabo" aria-label="Cerca nel dizionario"></div>
-      <div class="rowd hd"><span></span><span>Libanese</span><span>Arabizi</span><span>Italiano</span><span class="msa">Arabo standard</span></div>
+      <div class="rowd hd" id="dictHd"></div>
       <div id="dictRows"></div>
       <div class="more"><button class="btn hidden" id="dMore">Mostra altre</button></div>
     </div>
@@ -193,8 +205,8 @@
 <!-- la banda rossa in basso -->
 <footer class="foot">
   <div class="in">
-    <div class="name" translate="no">Arable</div>
-    <p>Libanese e arabo standard, dalla sorella di Pythonle. I video sono degli autori dei canali citati nel Corso; i progressi restano in questo browser.</p>
+    <div class="name" id="footName" translate="no">Libanle</div>
+    <p>Arable, la sorella di Pythonle, in due versioni: Libanle per il libanese, MSArable per l'arabo standard. I video sono degli autori dei canali citati nel Corso; i progressi restano in questo browser.</p>
   </div>
 </footer>
 
@@ -203,10 +215,11 @@
 <div class="modal hidden" id="help" role="dialog" aria-modal="true" aria-labelledby="helpT"><div class="panel">
   <h2 id="helpT">Come funziona</h2>
   <ul class="rules">
+    <li><b>Libanle e MSArable</b>: le due versioni di Arable, una per il libanese e una per l'arabo standard. Si cambia in alto. Alfabeto e lettura sono in comune; capitoli, esercizi, flashcard, sfida e prove sono di ciascuna versione.</li>
     <li><b>Oggi</b>: dieci domande al giorno, una per tipo, di livello facile e medio, uguali per tutti. Il risultato si copia come quello di Wordle.</li>
-    <li><b>Impara</b>: 20 capitoli in ordine, dall'alfabeto alle differenze tra MSA e libanese. Il ▶ fa leggere le parole.</li>
-    <li><b>Allenamento</b>: più di 2400 esercizi. Tipi: lettere, leggi, suoni, significato, traduci, scrivi in arabizi, ascolto, metti in ordine, coniuga, MSA ↔ libanese, dialoghi (i boss).</li>
-    <li><b>Corso</b>: 143 lezioni video in 15 moduli. Spunta le lezioni che hai visto. Se scarichi un video in <code>media/&lt;id&gt;.mp4</code>, il sito lo riproduce da lì.</li>
+    <li><b>Impara</b>: i capitoli in ordine, dall'alfabeto in poi. Il ▶ fa leggere le parole.</li>
+    <li><b>Allenamento</b>: migliaia di esercizi, da filtrare per capitolo, livello, tipo e stato. I dialoghi sono i boss dei capitoli.</li>
+    <li><b>Corso</b>: lezioni video divise in moduli. Spunta le lezioni che hai visto. Se scarichi un video in <code>media/&lt;id&gt;.mp4</code>, il sito lo riproduce da lì.</li>
     <li><b>Parole</b>: flashcard con cinque scatole. Una parola sbagliata torna alla prima.</li>
     <li><b>Prova</b>: un test a tempo con il punteggio in percentuale.</li>
     <li><b>Arabizi</b>: 2 = hamza o qāf, 3 = ʿayn, 7 = ḥā'. Quando scrivi, il sito accetta le varianti comuni.</li>

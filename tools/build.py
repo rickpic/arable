@@ -3,7 +3,8 @@
 
 Come tools/build.py di Pythonle: i dati si scrivono a mano nei moduli di tools/dati, questo script li
 controlla, ricava tutti gli esercizi (scelta multipla, scrittura, ascolto, frasi da ordinare, coniugazioni,
-dialoghi) e scrive dati.js, che il sito carica. Uso:
+dialoghi) e scrive dati.js, che il sito carica. Arable ha due versioni: Libanle (il libanese) e MSArable
+(l'arabo standard). Ogni capitolo dice a quale versione appartiene; il sito mostra solo i suoi. Uso:
 
     python3 tools/build.py
 
@@ -29,6 +30,8 @@ import fonti  # noqa: E402
 import frasi  # noqa: E402
 import lezioni  # noqa: E402
 import libri  # noqa: E402
+import msa  # noqa: E402
+import msa_lezioni  # noqa: E402
 import parole  # noqa: E402
 import verbi  # noqa: E402
 
@@ -61,17 +64,26 @@ def varianti(tr):
 # ---------------------------------------------------------------- vocabolario
 VOCAB = []
 visti = set()
+msa_viste = set()   # le forme MSA già usate in MSArable: la prima volta che una forma compare, la parola ha mp
+for k in msa.TEMI_ESISTENTI:
+    if k not in parole.TEMI:
+        errore(f"msa.TEMI_ESISTENTI: tema {k} inesistente in parole.py")
+for k in msa.TEMI:
+    if k in parole.TEMI:
+        errore(f"il tema {k} è sia in parole.py sia in msa.py")
 for tema, voci in parole.PAROLE.items():
     if tema not in parole.TEMI:
         errore(f"tema sconosciuto: {tema}")
         continue
     titolo, cap = parole.TEMI[tema]
-    for ar, tr, it, msa, msatr, liv in voci:
+    capm = msa.TEMI_ESISTENTI.get(tema)
+    for ar, tr, it, msa_ar, msatr, liv in voci:
+        msa_f = msa_ar
         if not ARABO.search(ar):
             errore(f"{tema}: «{it}» non ha l'arabo")
-        if msa and not ARABO.search(msa):
+        if msa_f and not ARABO.search(msa_f):
             errore(f"{tema}: «{it}» ha l'MSA senza caratteri arabi")
-        if bool(msa) != bool(msatr):
+        if bool(msa_f) != bool(msatr):
             errore(f"{tema}: «{it}» ha l'MSA a metà")
         if liv not in (1, 2, 3):
             errore(f"{tema}: «{it}» ha il livello {liv}")
@@ -79,8 +91,33 @@ for tema, voci in parole.PAROLE.items():
         if chiave in visti:
             errore(f"doppione: {ar} {it}")
         visti.add(chiave)
-        VOCAB.append(dict(id="w" + hid(tema, ar, it), tema=tema, cap=cap, ar=ar, tr=prima(tr), alt=varianti(tr),
-                          it=it, msa=msa, msatr=msatr, liv=liv))
+        mp = bool(msa_f) and capm is not None and msa_f not in msa_viste
+        if mp:
+            msa_viste.add(msa_f)
+        w = dict(id="w" + hid(tema, ar, it), tema=tema, cap=cap, capm=capm, ar=ar, tr=prima(tr), alt=varianti(tr),
+                 it=it, msa=msa_f, msatr=msatr, liv=liv)
+        if mp:
+            w["mp"] = True
+        VOCAB.append(w)
+# le parole solo di MSArable
+for tema, voci in msa.PAROLE.items():
+    if tema not in msa.TEMI:
+        errore(f"msa.py: tema sconosciuto: {tema}")
+        continue
+    capm = msa.TEMI[tema][1]
+    for ar, tr, it, liv in voci:
+        if not ARABO.search(ar):
+            errore(f"msa.py, {tema}: «{it}» non ha l'arabo")
+        if liv not in (1, 2, 3):
+            errore(f"msa.py, {tema}: «{it}» ha il livello {liv}")
+        if ar in msa_viste:
+            errore(f"msa.py, {tema}: {ar} c'è già in parole.py (o in un altro tema)")
+        if (ar, it) in visti:
+            errore(f"doppione: {ar} {it}")
+        visti.add((ar, it))
+        msa_viste.add(ar)
+        VOCAB.append(dict(id="w" + hid(tema, ar, it), tema=tema, cap=None, capm=capm, ar=ar, tr=tr, alt=[tr],
+                          it=it, msa=ar, msatr=tr, liv=liv, solo=True, mp=True))
 
 PER_TEMA = {}
 for w in VOCAB:
@@ -303,8 +340,9 @@ for ar, msatr, lebtr, it, regola, sbagliate in alfabeto.SUONI:
                   spiega=f"{msatr} → {lebtr}: {regola}."))
 
 # vocabolario: significato, traduci, scrivi, ascolto, confronto
-for w in VOCAB:
-    pool = PER_TEMA[w["tema"]] + [x for x in VOCAB if x["cap"] == w["cap"] and x["tema"] != w["tema"]]
+VOCAB_LEB = [w for w in VOCAB if w["cap"] is not None]
+for w in VOCAB_LEB:
+    pool = PER_TEMA[w["tema"]] + [x for x in VOCAB_LEB if x["cap"] == w["cap"] and x["tema"] != w["tema"]]
     pool = [x for x in pool if x["it"] != w["it"]]
     rng = random.Random(w["id"])
     # significato: arabo → italiano
@@ -340,7 +378,7 @@ for w in VOCAB:
                           sub=w["tr"], parola=w["id"], spiega=f"Era {w['ar']} ({w['tr']}): «{w['it']}»."))
     # confronto MSA → libanese
     if w["msa"] and w["msatr"] != w["tr"] and w["msa"] != w["ar"]:
-        cpool = [x for x in VOCAB if x["msa"] and x["tr"] != w["tr"] and x["cap"] == w["cap"]] or [x for x in VOCAB if x["tr"] != w["tr"]]
+        cpool = [x for x in VOCAB_LEB if x["msa"] and x["tr"] != w["tr"] and x["cap"] == w["cap"]] or [x for x in VOCAB_LEB if x["tr"] != w["tr"]]
         sb = scegli(rng, w, cpool, chiave=lambda x: x["tr"])
         if len(sb) == 3:
             eid = "cm-" + w["id"]
@@ -412,19 +450,22 @@ for v in VERBI:
                           spiega=f"{v['it']} al {nome}: " + ", ".join(f"{a} {b}" for a, b in zip(verbi.PERSONE, forme_v)) + "."))
 
 # ---------------------------------------------------------------- dai libri: grammatica, forme, radici, risposte
-for cap, frase, tr, it, giusta, sbagliate, spiega in libri.COMPLETA:
+TITOLI_COMPLETA = {50: "Scegli il connettivo", 38: "Scegli la negazione", 31: "Scegli il dimostrativo", 32: "Scegli la parola per domandare",
+                   33: "Scegli il numero", 46: "Kāna, inna e sorelle", 47: "Relative e condizionali", 43: "Congiuntivo e jussivo"}
+NIENTE = "(nessuna parola)"
+difficili = ("كاد", "فحسب", "لئلّا", "أمّا", "لو", "بينما", "لسنا", "بما أنّ", "ليست", "ليتَ", "لعلّ", "لمّا", "أصبح", NIENTE)
+for cap, frase, tr, it, giusta, sbagliate, spiega in libri.COMPLETA + msa.COMPLETA:
     eid = "gc-" + hid(frase)
     rng = random.Random(eid)
     if "___" not in frase or "___" not in tr:
         errore(f"manca il buco in {frase}")
     opz, ok = mcq(eid, giusta, list(sbagliate), rng)
-    tema = "il connettivo" if cap == 21 else "la negazione"
-    difficili = ("كاد", "فحسب", "لئلّا", "أمّا", "لو", "بينما", "لسنا", "بما أنّ", "ليست")
+    intera = re.sub(r"\s+", " ", frase.replace("___", "" if giusta == NIENTE else giusta)).replace(" .", ".").strip()
     liv = 3 if any(d in frase or d == giusta for d in difficili) else 2
     aggiungi(dict(id=eid, cap=cap, liv=liv, tipo="grammatica",
-                  titolo=f"Scegli {tema}", q=f"Completa la frase in arabo standard: «{it}»", big=frase, sub=tr,
-                  opz=opz, ok=ok, opzAr=True, audio=frase.replace("___", giusta), nascondiAudio=True,
-                  spiega=f"{spiega} La frase intera: {frase.replace('___', giusta)}"))
+                  titolo=TITOLI_COMPLETA.get(cap, "Completa la frase"), q=f"Completa la frase in arabo standard: «{it}»", big=frase, sub=tr,
+                  opz=opz, ok=ok, opzAr=True, audio=intera, nascondiAudio=True,
+                  spiega=f"{spiega} La frase intera: {intera}"))
 
 ROMANI = list(libri.SCHEMI)
 for ar, tr, it, forma in libri.FORME:
@@ -460,36 +501,178 @@ for ar, tr, quando, risp, risptr in libri.RISPOSTE:
                   q=f"{quando} Che cosa rispondi?", big=ar, sub=tr, opz=opz, ok=ok, audio=ar,
                   spiega=f"A «{tr}» si risponde {risp} ({risptr})."))
 
-# coniugazioni dell'MSA, ricavate dallo schema dei verbi regolari di forma I
-HAR = {"a": "\u064E", "i": "\u0650", "u": "\u064F"}
-SUK, FAT, KAS, DAM = "\u0652", "\u064E", "\u0650", "\u064F"
+# coniugazioni dell'MSA: i verbi regolari si ricavano dallo schema della loro forma (I–X)
+SUK, FAT, KAS, DAM, SHA = "\u0652", "\u064E", "\u0650", "\u064F", "\u0651"
+HAR = {"a": FAT, "i": KAS, "u": DAM}
 PASS_SUF = [(SUK + "ت" + DAM, "tu"), (SUK + "ت" + FAT, "ta"), (SUK + "ت" + KAS, "ti"), (FAT, "a"), (FAT + "ت" + SUK, "at"),
             (SUK + "نا", "na"), (SUK + "ت" + DAM + "م" + SUK, "tum"), (DAM + "وا", "u")]
-PRES_PRE = [("أ", "a"), ("ت", "ta"), ("ت", "ta"), ("ي", "ya"), ("ت", "ta"), ("ن", "na"), ("ت", "ta"), ("ي", "ya")]
+PRES_PRE = [("أ", ""), ("ت", "t"), ("ت", "t"), ("ي", "y"), ("ت", "t"), ("ن", "n"), ("ت", "t"), ("ي", "y")]
 PRES_SUF = [(DAM, "u"), (DAM, "u"), (KAS + "ين" + FAT, "ina"), (DAM, "u"), (DAM, "u"), (DAM, "u"), (DAM + "ون" + FAT, "una"), (DAM + "ون" + FAT, "una")]
+WASL_I = "ا" + KAS   # l'alif d'appoggio delle forme VII, VIII e X
+
+
+def schema(forma, c, t, vp="a", vi="a"):
+    """(passato senza la vocale finale, sua trascrizione), (vocale del prefisso, presente senza prefisso né desinenza, trascrizione)."""
+    c1, c2, c3 = c
+    t1, t2, t3 = t
+    if forma == "I":
+        return ((c1 + FAT + c2 + HAR[vp] + c3, t1 + "a" + t2 + vp + t3),
+                ("a", c1 + SUK + c2 + HAR[vi] + c3, t1 + t2 + vi + t3))
+    if forma == "II":
+        return ((c1 + FAT + c2 + SHA + FAT + c3, t1 + "a" + t2 + t2 + "a" + t3),
+                ("u", c1 + FAT + c2 + SHA + KAS + c3, t1 + "a" + t2 + t2 + "i" + t3))
+    if forma == "III":
+        return ((c1 + FAT + "ا" + c2 + FAT + c3, t1 + "a" + t2 + "a" + t3),
+                ("u", c1 + FAT + "ا" + c2 + KAS + c3, t1 + "a" + t2 + "i" + t3))
+    if forma == "IV":
+        return (("أ" + FAT + c1 + SUK + c2 + FAT + c3, "a" + t1 + t2 + "a" + t3),
+                ("u", c1 + SUK + c2 + KAS + c3, t1 + t2 + "i" + t3))
+    if forma == "V":
+        return (("ت" + FAT + c1 + FAT + c2 + SHA + FAT + c3, "ta" + t1 + "a" + t2 + t2 + "a" + t3),
+                ("a", "ت" + FAT + c1 + FAT + c2 + SHA + FAT + c3, "ta" + t1 + "a" + t2 + t2 + "a" + t3))
+    if forma == "VI":
+        return (("ت" + FAT + c1 + FAT + "ا" + c2 + FAT + c3, "ta" + t1 + "a" + t2 + "a" + t3),
+                ("a", "ت" + FAT + c1 + FAT + "ا" + c2 + FAT + c3, "ta" + t1 + "a" + t2 + "a" + t3))
+    if forma == "VII":
+        return ((WASL_I + "ن" + SUK + c1 + FAT + c2 + FAT + c3, "in" + t1 + "a" + t2 + "a" + t3),
+                ("a", "ن" + SUK + c1 + FAT + c2 + KAS + c3, "n" + t1 + "a" + t2 + "i" + t3))
+    if forma == "VIII":
+        return ((WASL_I + c1 + SUK + "ت" + FAT + c2 + FAT + c3, "i" + t1 + "ta" + t2 + "a" + t3),
+                ("a", c1 + SUK + "ت" + FAT + c2 + KAS + c3, t1 + "ta" + t2 + "i" + t3))
+    if forma == "X":
+        return ((WASL_I + "س" + SUK + "ت" + FAT + c1 + SUK + c2 + FAT + c3, "ista" + t1 + t2 + "a" + t3),
+                ("a", "س" + SUK + "ت" + FAT + c1 + SUK + c2 + KAS + c3, "sta" + t1 + t2 + "i" + t3))
+    raise ValueError(forma)
+
+
 VERBI_MSA = []
-for v in libri.VERBI_MSA:
-    c1, c2, c3 = v["radice"]
-    t1, t2, t3 = v["tr"]
-    pas = [dict(ar=c1 + FAT + c2 + HAR[v["vp"]] + c3 + s_ar, t=t1 + "a" + t2 + v["vp"] + t3 + s_tr) for s_ar, s_tr in PASS_SUF]
-    pre = [dict(ar=p_ar + FAT + c1 + SUK + c2 + HAR[v["vi"]] + c3 + s_ar, t=p_tr + t1 + t2 + v["vi"] + t3 + s_tr)
-           for (p_ar, p_tr), (s_ar, s_tr) in zip(PRES_PRE, PRES_SUF)]
-    VERBI_MSA.append(dict(id=v["id"], it=v["it"], ar=pas[3]["ar"] + " / " + pre[3]["ar"], pass_=pas, pres=pre))
-    for chiave, nome, forme_v in (("pass", "passato", pas), ("pres", "presente", pre)):
-        tutte = pas + pre
+for v in msa.VERBI:
+    if len(v["radice"]) != 3 or len(v["tr"]) != 3:
+        errore(f"il verbo MSA {v['id']} non ha tre radicali")
+        continue
+    if v["forma"] not in libri.SCHEMI:
+        errore(f"il verbo MSA {v['id']} ha una forma sconosciuta: {v['forma']}")
+        continue
+    (pst, pst_t), (pv, prs, prs_t) = schema(v["forma"], v["radice"], v["tr"], v.get("vp", "a"), v.get("vi", "a"))
+    pas = [dict(ar=pst + s_ar, t=pst_t + s_tr) for s_ar, s_tr in PASS_SUF]
+    pre = [dict(ar=p_ar + HAR[pv] + prs + s_ar, t=p_tr + pv + prs_t + s_tr) for (p_ar, p_tr), (s_ar, s_tr) in zip(PRES_PRE, PRES_SUF)]
+    VERBI_MSA.append(dict(id=v["id"], it=v["it"], ar=pas[3]["ar"] + " / " + pre[3]["ar"], forma=v["forma"], pass_=pas, pres=pre,
+                          caps=(36, 37) if v["forma"] == "I" else (22, 22), livs=(2, 3) if v["forma"] == "I" else (3, 3)))
+for v in msa.VERBI_DEBOLI:
+    if len(v["pass_"]) != 8 or len(v["pres"]) != 8:
+        errore(f"il verbo debole {v['id']} non ha 8 persone")
+        continue
+    pas = [dict(ar=a, t=t) for a, t in v["pass_"]]
+    pre = [dict(ar=a, t=t) for a, t in v["pres"]]
+    VERBI_MSA.append(dict(id=v["id"], it=v["it"], ar=pas[3]["ar"] + " / " + pre[3]["ar"], forma="I", tipo=v["tipo"], pass_=pas, pres=pre,
+                          caps=(44, 44), livs=(3, 3)))
+for v in VERBI_MSA:
+    caps, livs = v.pop("caps"), v.pop("livs")
+    for chiave, nome, forme_v, cap in (("pass", "passato", v["pass_"], caps[0]), ("pres", "presente", v["pres"], caps[1])):
+        tutte = v["pass_"] + v["pres"]
         for p, (pron, prtr, pit) in enumerate(zip(verbi.PERSONE_MSA, libri.PERSONE_MSA_TR, verbi.PERSONE_IT)):
             eid = f"cm-{v['id']}-{chiave}-{p}"
             rng = random.Random(eid)
             giusta = forme_v[p]
             sb = scegli(rng, giusta, [x for x in forme_v if x["t"] != giusta["t"]] + tutte, chiave=lambda x: x["t"])
+            if len(sb) < 3:
+                continue
             opz, ok = mcq(eid, giusta, sb, rng)
-            aggiungi(dict(id=eid, cap=22, liv=2 if chiave == "pass" or p in (0, 3) else 3, tipo="coniuga",
+            liv = livs[0] if chiave == "pass" or p in (0, 3) else livs[1]
+            aggiungi(dict(id=eid, cap=cap, liv=liv, tipo="coniuga",
                           titolo=f"Coniuga «{v['it']}» in MSA, al {nome}",
                           q=f"{prtr} ___ ({pit}, {v['it']}, {nome})", big=pron, opz=opz, ok=ok, audio=pron + " " + giusta["ar"], nascondiAudio=True,
                           spiega=f"{v['it']} al {nome} in MSA: " + ", ".join(f"{a} {b['t']}" for a, b in zip(libri.PERSONE_MSA_TR, forme_v)) + "."))
+VERBI_MSA_ID = {v["id"] for v in VERBI_MSA}
+
+# ---------------------------------------------------------------- MSArable: le parole in arabo standard
+VOCAB_MSA = [w for w in VOCAB if w.get("mp")]
+for w in VOCAB_MSA:
+    pool = [x for x in VOCAB_MSA if x["capm"] == w["capm"] and x["msa"] != w["msa"] and x["it"] != w["it"]]
+    rng = random.Random("msa" + w["id"])
+    altro = f" In libanese: {w['ar']} ({w['tr']})." if not w.get("solo") and w["ar"] != w["msa"] else ""
+    sb = scegli(rng, w, pool, chiave=lambda x: x["it"])
+    if len(sb) == 3:
+        eid = "ms-sg-" + w["id"]
+        opz, ok = mcq(eid, w["it"], [x["it"] for x in sb], rng)
+        aggiungi(dict(id=eid, cap=w["capm"], liv=w["liv"], tipo="significato", titolo="Che cosa vuol dire?",
+                      q="Che cosa vuol dire in arabo standard?", big=w["msa"], sub=w["msatr"], opz=opz, ok=ok, audio=w["msa"], parola=w["id"],
+                      spiega=f"{w['msa']} · {w['msatr']} = «{w['it']}».{altro}"))
+    sb = scegli(rng, w, pool, chiave=lambda x: x["msatr"])
+    if len(sb) == 3 and w["liv"] <= 2:
+        eid = "ms-tr-" + w["id"]
+        opz, ok = mcq(eid, {"t": w["msatr"], "ar": w["msa"]}, [{"t": x["msatr"], "ar": x["msa"]} for x in sb], rng)
+        aggiungi(dict(id=eid, cap=w["capm"], liv=w["liv"], tipo="traduci", titolo="Come si dice in arabo standard?",
+                      q=f"Come si dice «{w['it']}»?", opz=opz, ok=ok, audio=w["msa"], parola=w["id"],
+                      spiega=f"«{w['it']}» in MSA si dice {w['msa']} ({w['msatr']}).{altro}"))
+    if w["liv"] == 1:
+        sb = scegli(rng, w, pool, chiave=lambda x: x["it"])
+        if len(sb) == 3:
+            eid = "ms-as-" + w["id"]
+            opz, ok = mcq(eid, w["it"], [x["it"] for x in sb], rng)
+            aggiungi(dict(id=eid, cap=w["capm"], liv=2, tipo="ascolto", titolo="Ascolta",
+                          q="Ascolta e scegli il significato.", opz=opz, ok=ok, audio=w["msa"], nascondi=w["msa"],
+                          sub=w["msatr"], parola=w["id"], spiega=f"Era {w['msa']} ({w['msatr']}): «{w['it']}»."))
+        if len(w["msatr"].split()) <= 2 and "?" not in w["msatr"]:
+            eid = "ms-sc-" + w["id"]
+            aggiungi(dict(id=eid, cap=w["capm"], liv=2, tipo="scrivi", titolo="Scrivi la trascrizione",
+                          q=f"Scrivi in caratteri latini, in arabo standard: «{w['it']}»", acc=[w["msatr"]], audio=w["msa"], parola=w["id"],
+                          spiega=f"{w['msa']} · {w['msatr']}"))
+
+# frasi in arabo standard: ordina e capisci
+for cap, ar, tr, it in msa.FRASI:
+    toks = tr.split()
+    eid = "om-" + hid(tr)
+    rng = random.Random(eid)
+    if len(toks) >= 3:
+        liv = 1 if len(toks) <= 3 else 2 if len(toks) <= 5 else 3
+        aggiungi(dict(id=eid, cap=cap, liv=liv, tipo="ordina", titolo="Metti in ordine",
+                      q=f"Componi in arabo standard: «{it}»", tessere=toks, audio=ar, frase=ar, spiega=f"{ar} · {tr}"))
+    altre = [f for f in msa.FRASI if f[3] != it]
+    vicine = [f for f in altre if f[0] == cap] + [f for f in altre if f[0] != cap]
+    sb = scegli(rng, (cap, ar, tr, it), vicine[:8], chiave=lambda x: x[3])
+    if len(sb) == 3:
+        eid = "fm-" + hid(tr)
+        opz, ok = mcq(eid, it, [x[3] for x in sb], rng)
+        aggiungi(dict(id=eid, cap=cap, liv=2, tipo="significato", titolo="Capisci la frase",
+                      q="Che cosa vuol dire questa frase?", big=ar, sub=tr, opz=opz, ok=ok, audio=ar, spiega=f"{ar} · {tr} = «{it}»"))
+
+# plurali (capitolo 40)
+for sg, sgt, pl, plt, it in msa.PLURALI:
+    eid = "pl-" + hid(sg, pl)
+    rng = random.Random(eid)
+    altri = [x for x in msa.PLURALI if x[3] != plt]
+    sb = scegli(rng, None, altri, chiave=lambda x: x[3] if x else "")
+    opz, ok = mcq(eid, {"t": plt, "ar": pl}, [{"t": x[3], "ar": x[2]} for x in sb], rng)
+    aggiungi(dict(id=eid, cap=40, liv=2, tipo="grammatica", titolo="Qual è il plurale?",
+                  q=f"«{it}» è {sgt}. Qual è il plurale?", big=sg, sub=sgt, opz=opz, ok=ok, audio=sg,
+                  spiega=f"{sg} ({sgt}) → {pl} ({plt})."))
+    eid = "ps-" + hid(sg, pl)
+    sb = scegli(rng, None, altri, chiave=lambda x: x[1] if x else "")
+    opz, ok = mcq(eid, {"t": sgt, "ar": sg}, [{"t": x[1], "ar": x[0]} for x in sb], rng)
+    aggiungi(dict(id=eid, cap=40, liv=3, tipo="grammatica", titolo="Di che parola è il plurale?",
+                  q="Questo è un plurale. Qual è il suo singolare?", big=pl, sub=plt, opz=opz, ok=ok, audio=pl,
+                  spiega=f"{pl} ({plt}) è il plurale di {sg} ({sgt}), «{it}»."))
+
+# maṣdar e participi (capitolo 45)
+for vb, vbt, vit, md, mdt, pa, pat, pait in msa.DERIVATI:
+    eid = "dm-" + hid(vb, vbt)
+    rng = random.Random(eid)
+    altri = [x for x in msa.DERIVATI if x[1] != vbt]
+    sb = scegli(rng, None, altri, chiave=lambda x: x[4] if x else "")
+    opz, ok = mcq(eid, {"t": mdt, "ar": md}, [{"t": x[4], "ar": x[3]} for x in sb], rng)
+    aggiungi(dict(id=eid, cap=45, liv=2, tipo="grammatica", titolo="Qual è il maṣdar?",
+                  q=f"{vbt} vuol dire «{vit}». Qual è il nome dell'azione?", big=vb, sub=vbt, opz=opz, ok=ok, audio=vb,
+                  spiega=f"Il maṣdar di {vb} ({vbt}) è {md} ({mdt})."))
+    eid = "dp-" + hid(vb, vbt)
+    sb = scegli(rng, None, altri, chiave=lambda x: x[6] if x else "")
+    opz, ok = mcq(eid, {"t": pat, "ar": pa}, [{"t": x[6], "ar": x[5]} for x in sb], rng)
+    aggiungi(dict(id=eid, cap=45, liv=3, tipo="grammatica", titolo="Chi fa l'azione?",
+                  q=f"{vbt} vuol dire «{vit}». Qual è il participio attivo, chi fa l'azione?", big=vb, sub=vbt, opz=opz, ok=ok, audio=vb,
+                  spiega=f"Il participio attivo di {vb} ({vbt}) è {pa} ({pat}): «{pait}»."))
 
 # dialoghi (boss)
-for d in dialoghi.DIALOGHI:
+for d in dialoghi.DIALOGHI + getattr(msa, "DIALOGHI", []):
     rng = random.Random("dlg" + d["id"])
     domande = []
     for q, giusta, sbagliate in d["domande"]:
@@ -505,15 +688,56 @@ dup = {i for i in ids if ids.count(i) > 1}
 if dup:
     errore(f"id doppi: {sorted(dup)[:5]}")
 MODULI_ID = {m["id"] for m in corso.MODULI}
-TEMI_OK = set(parole.TEMI)
-for a in lezioni.ARTICOLI:
+
+# i capitoli: quelli di lezioni.py fino al 24, poi quelli di MSArable, infine il confronto (19), che sta in tutte e due
+CAPITOLI = [c for c in lezioni.CAPITOLI if c[0] != 19] + [(n, t, s_, "msa") for n, t, s_ in msa.CAPITOLI] + [c for c in lezioni.CAPITOLI if c[0] == 19]
+CAP_V = {}
+for n, t, s_, v in CAPITOLI:
+    if v not in ("tutti", "leb", "msa"):
+        errore(f"il capitolo {n} ha la versione {v}")
+    if n in CAP_V:
+        errore(f"il capitolo {n} c'è due volte")
+    CAP_V[n] = v
+TEMI_OUT = {k: dict(t=t, cap=c, capm=msa.TEMI_ESISTENTI.get(k)) for k, (t, c) in parole.TEMI.items()}
+TEMI_OUT.update({k: dict(t=t, cap=None, capm=c) for k, (t, c) in msa.TEMI.items()})
+for k, t in TEMI_OUT.items():
+    for c in (t["cap"], t["capm"]):
+        if c is not None and c not in CAP_V:
+            errore(f"il tema {k} punta al capitolo {c}, che non esiste")
+
+# le lezioni: nei capitoli di MSArable prima quelle di msa_lezioni.py, tranne dove la pagina di lezioni.py fa da introduzione
+ORDINE_CAP = {n: i for i, (n, *_r) in enumerate(CAPITOLI)}
+INTRO_PRIMA = {22, 23, 50}
+ARTICOLI = sorted([(a, 1) for a in lezioni.ARTICOLI] + [(a, 0) for a in msa_lezioni.ARTICOLI],
+                  key=lambda x: (ORDINE_CAP.get(x[0]["cap"], 999), (1 - x[1]) if x[0]["cap"] in INTRO_PRIMA else x[1]))
+ARTICOLI = [a for a, _ in ARTICOLI]
+art_ids = [a["id"] for a in ARTICOLI]
+for i in {i for i in art_ids if art_ids.count(i) > 1}:
+    errore(f"lezione doppia: {i}")
+for a in ARTICOLI:
+    v = CAP_V.get(a["cap"])
+    if v is None:
+        errore(f"{a['id']}: capitolo {a['cap']} inesistente")
+        continue
     for b in a["blocchi"]:
         if b[0] == "video" and b[1] not in MODULI_ID:
             errore(f"{a['id']}: modulo {b[1]} inesistente")
-        if b[0] == "parole" and b[1] not in TEMI_OK:
-            errore(f"{a['id']}: tema {b[1]} inesistente")
+        if b[0] == "parole":
+            t = TEMI_OUT.get(b[1])
+            if not t:
+                errore(f"{a['id']}: tema {b[1]} inesistente")
+            elif (v == "msa" and t["capm"] is None) or (v == "leb" and t["cap"] is None):
+                errore(f"{a['id']}: il tema {b[1]} non c'è nella versione {v}")
         if b[0] == "coniuga" and b[1] not in VERBI_ID:
             errore(f"{a['id']}: verbo {b[1]} inesistente")
+        if b[0] == "coniugam" and b[1] not in VERBI_MSA_ID:
+            errore(f"{a['id']}: verbo MSA {b[1]} inesistente")
+for e in ES:
+    if e["cap"] not in CAP_V:
+        errore(f"{e['id']}: capitolo {e['cap']} inesistente")
+for m in corso.MODULI:
+    if m.get("v") not in ("tutti", "leb", "msa"):
+        errore(f"il modulo {m['id']} non dice la versione")
 video_visti = set()
 for m in corso.MODULI:
     for vid, tit, ch in m["video"]:
@@ -525,7 +749,7 @@ for m in corso.MODULI:
             errore(f"canale sconosciuto: {ch}")
         video_visti.add(vid)
 caps_esercizi = {e["cap"] for e in ES}
-for n, _, _ in lezioni.CAPITOLI:
+for n, *_r in CAPITOLI:
     if n and n not in caps_esercizi:
         errore(f"il capitolo {n} non ha esercizi")
 
@@ -577,9 +801,9 @@ FATTI = [
 
 dati = dict(
     versione=hid(*ids),
-    capitoli=[dict(n=n, t=t, s=s) for n, t, s in lezioni.CAPITOLI],
-    articoli=lezioni.ARTICOLI,
-    temi={k: dict(t=t, cap=c) for k, (t, c) in parole.TEMI.items()},
+    capitoli=[dict(n=n, t=t, s=s_, v=v) for n, t, s_, v in CAPITOLI],
+    articoli=ARTICOLI,
+    temi=TEMI_OUT,
     parole=VOCAB,
     lettere=LETTERE,
     harakat=alfabeto.HARAKAT,
@@ -593,6 +817,7 @@ dati = dict(
     fonti=[dict(tipo=a, t=b, chi=c, cosa=d, url=e, gratis=f) for a, b, c, d, e, f in fonti.FONTI],
     esercizi=ES,
     fatti=FATTI,
+    fattiMsa=msa.FATTI,
 )
 js = "/* generato da tools/build.py: non modificare a mano */\nwindow.ARABLE = " + json.dumps(dati, ensure_ascii=False, separators=(",", ":")) + ";\n"
 (RADICE / "dati.js").write_text(js, encoding="utf-8")
@@ -600,6 +825,10 @@ js = "/* generato da tools/build.py: non modificare a mano */\nwindow.ARABLE = "
 conta = {}
 for e in ES:
     conta[e["tipo"]] = conta.get(e["tipo"], 0) + 1
-print(f"dati.js: {len(js) // 1024} KB · {len(VOCAB)} parole · {len(VERBI)} verbi · {len(ES)} esercizi")
+leb = [e for e in ES if CAP_V[e["cap"]] in ("tutti", "leb")]
+msa_es = [e for e in ES if CAP_V[e["cap"]] in ("tutti", "msa")]
+print(f"dati.js: {len(js) // 1024} KB · {len(VOCAB)} parole · {len(VERBI)} verbi libanesi · {len(VERBI_MSA)} verbi MSA · {len(ES)} esercizi")
+print(f"  Libanle: {sum(1 for c in CAP_V.values() if c != 'msa')} capitoli, {len(VOCAB_LEB)} parole, {len(leb)} esercizi"
+      f" · MSArable: {sum(1 for c in CAP_V.values() if c != 'leb')} capitoli, {len(VOCAB_MSA)} parole, {len(msa_es)} esercizi")
 print("  " + " · ".join(f"{k} {v}" for k, v in sorted(conta.items(), key=lambda x: -x[1])))
-print(f"  {sum(len(m['video']) for m in corso.MODULI)} video in {len(corso.MODULI)} moduli · {len(lezioni.ARTICOLI)} articoli")
+print(f"  {sum(len(m['video']) for m in corso.MODULI)} video in {len(corso.MODULI)} moduli · {len(ARTICOLI)} lezioni")

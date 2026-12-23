@@ -1,15 +1,22 @@
 # ARABLE
 
-La sorella di PYTHONLE, per imparare **il libanese** (l'arabo che si parla a Beirut) e **l'arabo standard** (MSA, quello che si legge in tutto il mondo arabo). Gira sul tuo computer e salva i progressi nel browser. Contiene:
+La sorella di PYTHONLE, per imparare l'arabo in italiano. Gira sul tuo computer (e sull'iPhone) e salva i progressi nel browser. Ha due versioni, che si scelgono con l'interruttore in alto:
 
-- **Impara**: 51 lezioni in italiano divise in 24 capitoli, dall'alfabeto fino ai modi di dire, ai connettivi, alla grammatica dell'MSA e alla lingua dei giornali. Ogni parola ha il ▶ per sentirla. Nella lezione sulle 28 lettere puoi ascoltare tutto l'alfabeto, sentire ogni lettera da sola, con le tre vocali e nella parola d'esempio, e giocare a «che lettera senti?».
-- **Allenamento**: 3509 esercizi di 13 tipi (lettere, leggi, suoni del libanese, significato, traduci, scrivi in arabizi, ascolto, metti in ordine, coniuga in libanese e in MSA, MSA → libanese, grammatica, botta e risposta e undici dialoghi «boss»), con filtri per capitolo, livello, tipo e stato.
+- **Libanle**: il libanese, l'arabo che si parla a Beirut, scritto anche in arabizi. 23 capitoli, 45 lezioni, 692 parole in 31 temi, 3778 esercizi, 14 dialoghi, 131 video.
+- **MSArable**: l'arabo standard (MSA), quello dei libri, dei giornali e del telegiornale in tutto il mondo arabo. 26 capitoli, 59 lezioni, 842 parole in 40 temi, 3892 esercizi, 8 dialoghi, 34 verbi coniugati dalla forma I alla X e nei verbi deboli.
+
+L'alfabeto, la lettura e il capitolo «MSA e libanese a confronto» stanno in tutte e due. Ogni parola mostra accanto la forma dell'altra versione, quando c'è. I progressi delle due versioni sono separati: flashcard, sfida del giorno, filtri e prove.
+
+In ogni versione ci sono:
+
+- **Impara**: le lezioni in italiano, dall'alfabeto ai modi di dire (Libanle) o alla grammatica e ai testi di giornale (MSArable). Ogni parola ha il ▶ per sentirla. Nella lezione sulle 28 lettere puoi ascoltare tutto l'alfabeto, sentire ogni lettera da sola, con le tre vocali e nella parola d'esempio, e giocare a «che lettera senti?».
+- **Allenamento**: in tutto 6870 esercizi di 13 tipi (lettere, leggi, suoni del libanese, significato, traduci, scrivi, ascolto, metti in ordine, coniuga, MSA → libanese, grammatica, botta e risposta, dialoghi «boss»), con filtri per capitolo, livello, tipo e stato.
 - **Corso**: 143 lezioni video gratuite di YouTube in 15 moduli che seguono i capitoli, con gli appunti in italiano e la spunta per le lezioni viste.
-- **Parole**: 589 parole libanesi in 27 temi, con la forma MSA accanto, in flashcard a cinque scatole e in un dizionario da cercare.
+- **Parole**: le flashcard a cinque scatole e un dizionario da cercare.
 - **Oggi**: la sfida del giorno, dieci domande uguali per tutti, con il risultato da copiare come in Wordle.
 - **Prova**: un test a tempo con il punteggio in percentuale.
 
-I colori sono quelli della bandiera libanese: le due bande rosse sono la barra in alto e il piede di ogni pagina, il bianco è dove si studia e il cedro verde segna l'azione principale e le risposte giuste.
+I colori sono quelli della bandiera libanese: le bande sono la barra in alto e il piede di ogni pagina, il bianco è dove si studia e il cedro verde segna l'azione principale e le risposte giuste. In Libanle le bande sono rosse, in MSArable verdi, così si vede subito in che versione sei.
 
 ## Aprire il sito
 
@@ -23,9 +30,25 @@ Va aperto dal server e non con un doppio clic su `index.html`: YouTube non mostr
 
 PYTHONLE usa la porta 8778 e ARABLE la 8779, quindi possono stare accesi tutti e due.
 
+## Sull'iPhone
+
+Il sito è fatto anche per il telefono: le sezioni stanno in una barra in basso, a portata di pollice, la banda in alto passa sotto la tacca e le flashcard si girano con un tocco e si valutano scorrendo (a destra «la sapevo», a sinistra «non la sapevo»).
+
+Per aprirlo dall'iPhone, con il telefono e il computer nella stessa rete Wi-Fi:
+
+```bash
+python3 serve.py --rete
+```
+
+Il server scrive l'indirizzo da aprire in Safari (per esempio `http://192.168.1.20:8779`). Poi Condividi → **Aggiungi alla schermata Home**: Arable diventa un'icona con il cedro e si apre a tutto schermo. Con `--rete` il sito si vede da tutti i dispositivi della tua rete finché il server è acceso; senza, solo dal computer.
+
+Per usarlo **senza internet** serve un indirizzo `https` (per esempio GitHub Pages): lì il service worker (`sw.js`) salva il sito alla prima visita. Da `http://192.168.…` l'iPhone non permette il funzionamento offline.
+
+Per la voce sull'iPhone: Impostazioni → Accessibilità → Contenuti letti → Voci → Arabo. Il ▶ parte dopo il primo tocco sulla pagina: è una regola di Safari.
+
 ## La voce
 
-Il ▶ usa la voce araba del sistema. Su Mac: Impostazioni di Sistema → Accessibilità → Contenuti letti → Voce di sistema → Gestisci voci → Arabo. Legge con l'accento dell'arabo standard: per il suono vero del libanese ci sono i video del Corso.
+Il ▶ usa la voce araba del sistema. Su Mac: Impostazioni di Sistema → Accessibilità → Contenuti letti → Voce di sistema → Gestisci voci → Arabo (sull'iPhone vedi sopra). Legge con l'accento dell'arabo standard: per MSArable va bene, per il suono vero del libanese ci sono i video del Corso.
 
 ## Guardare i video senza internet
 
@@ -56,8 +79,8 @@ I canali delle lezioni video:
 
 I libri e i corsi da cui vengono gli appunti (l'elenco completo, con i link, è nel Corso):
 
-- Eckehard Schulz, *A Student Grammar of Modern Standard Arabic* (Cambridge University Press): radici, schemi, forme del verbo, casi
-- Samia Louis, *Lughatuna al-Fusha*, libri 1–5 (AUC Press): il percorso dell'MSA fino ai testi di politica e media
+- Eckehard Schulz, *A Student Grammar of Modern Standard Arabic* (Cambridge University Press): l'ordine della grammatica di MSArable, dai pronomi ai verbi deboli, ai participi, a kāna e inna, alle relative e alle condizionali, ai numeri e ai mesi
+- Samia Louis, *Lughatuna al-Fusha*, libri 1–5 (AUC Press): i temi di MSArable, dal presentarsi, la giornata e la città fino a politica, media, disoccupazione, istruzione, povertà
 - Ahmed Taher Hassanein e Nariman Naili Al-Warraki, *The Connectors in Modern Standard Arabic* (AUC Press): i connettivi
 - Hussein Maxos, *Arabic Idioms*: i modi di dire e le formule con la risposta fissa
 - Lutfi Hussein, *Levantine Arabic for Non-Natives*: situazioni e verbi del levantino

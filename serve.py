@@ -1,10 +1,13 @@
 # ARABLE — server locale senza cache (così il browser vede sempre i file aggiornati),
 # con le richieste Range (servono per spostarsi avanti e indietro nei video scaricati)
 # e /api/media, che dice al sito quali video hai messo nella cartella media/.
-# Uso:  python3 serve.py      poi apri http://localhost:8779
+# Uso:  python3 serve.py           poi apri http://localhost:8779
+#       python3 serve.py --rete    anche dagli altri dispositivi della tua rete Wi-Fi (per esempio l'iPhone)
 import http.server, json, os, re, sys
 
-PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8779
+ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
+RETE = "--rete" in sys.argv
+PORT = int(ARGS[0]) if ARGS else 8779
 QUI = os.path.dirname(os.path.abspath(__file__))
 YTID = re.compile(r"^[A-Za-z0-9_-]{11}$")
 VIDEO = (".mp4", ".m4v", ".webm", ".mov")
@@ -90,10 +93,29 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
 
 Handler.extensions_map = {**Handler.extensions_map, ".vtt": "text/vtt", ".mp4": "video/mp4",
-                          ".webm": "video/webm", ".svg": "image/svg+xml", ".js": "text/javascript"}
+                          ".webm": "video/webm", ".svg": "image/svg+xml", ".js": "text/javascript",
+                          ".webmanifest": "application/manifest+json"}
+
+
+def ip_locale():
+    """L'indirizzo di questo computer nella rete Wi-Fi (nessun dato esce: il socket UDP non spedisce niente)."""
+    import socket
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        s.connect(("10.255.255.255", 1))
+        return s.getsockname()[0]
+    except OSError:
+        return None
+    finally:
+        s.close()
 
 if __name__ == "__main__":
     os.chdir(QUI)
     print(f"ARABLE su http://localhost:{PORT}")
-    # solo da questo computer: il sito non si vede dagli altri dispositivi della rete
+    if RETE:
+        ip = ip_locale()
+        print(f"Dall'iPhone, nella stessa rete Wi-Fi: http://{ip or 'indirizzo-di-questo-computer'}:{PORT}")
+        print("Chiunque sia nella tua rete può aprirlo finché questa finestra resta aperta.")
+        http.server.ThreadingHTTPServer(("0.0.0.0", PORT), Handler).serve_forever()
+    # senza --rete, solo da questo computer: il sito non si vede dagli altri dispositivi
     http.server.ThreadingHTTPServer(("127.0.0.1", PORT), Handler).serve_forever()

@@ -20,8 +20,7 @@ const ARTI = new Map(ART.map((a, i) => [a.id, i]));
 const MOD = new Map(A.moduli.map((m) => [m.id, m]));
 const LETTERE = A.lettere.filter((l) => !l.segno);
 const SEGNI = A.lettere.filter((l) => l.segno);
-const CAPS_ES = A.capitoli.map((c) => c.n).filter((n) => A.esercizi.some((e) => e.cap === n));
-const TOT_VIDEO = A.moduli.reduce((s, m) => s + m.video.length, 0);
+let CAPS_ES = [], TOT_VIDEO = 0;   // dipendono dalla versione: vedi applyVer()
 const TIPI = { lettere: "Lettere", leggi: "Leggi", suoni: "Suoni", significato: "Significato", traduci: "Traduci", scrivi: "Scrivi", ascolto: "Ascolto", ordina: "In ordine", coniuga: "Coniuga", confronto: "MSA → libanese", grammatica: "Grammatica", risposta: "Botta e risposta", dialogo: "Dialoghi" };
 const LIV = { 1: "Facile", 2: "Medio", 3: "Difficile", 4: "Boss" };
 const byCap = {};
@@ -38,6 +37,39 @@ const defaults = () => ({ es: {}, parole: {}, video: {}, letti: {}, giorni: [], 
 let S = defaults();
 try { S = Object.assign(defaults(), JSON.parse(localStorage.getItem(KEY) || "null") || {}); } catch (e) { /* niente */ }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* storage pieno o vietato */ } }
+
+/* ------------------------------------------------------------------ le due versioni: Libanle (il libanese) e MSArable (l'arabo standard)
+   Ogni capitolo è di una versione o di tutte e due (l'alfabeto). Esercizi, lezioni, moduli del corso, sfida del giorno
+   e prova seguono il capitolo. Le parole hanno le due forme: MSArable mostra quella standard. */
+const VERS = {
+  leb: { nome: "Libanle", lingua: "il libanese di Beirut", colore: "#da291c", seme: "arable-" },
+  msa: { nome: "MSArable", lingua: "l'arabo standard", colore: "#007a3d", seme: "msarable-" },
+};
+if (!VERS[S.ver]) S.ver = "leb";
+if (S.filtri && !S.filtriV) S.filtriV = { leb: S.filtri };   // i filtri salvati prima della divisione erano del libanese
+const capOk = (n) => { const c = CAP.get(n); return !!c && (c.v === "tutti" || c.v === S.ver); };
+const temaOk = (k) => { const t = A.temi[k]; return !!t && (S.ver === "msa" ? t.capm != null : t.cap != null); };
+let CAPV = [], ESV = [], ARTV = [], WORDS = [], MODV = [];
+function applyVer() {
+  CAPV = A.capitoli.filter((c) => capOk(c.n));
+  const caps = new Set(CAPV.map((c) => c.n));
+  ESV = A.esercizi.filter((e) => caps.has(e.cap));
+  CAPS_ES = CAPV.map((c) => c.n).filter((n) => (byCap[n] || []).length);
+  ARTV = ART.filter((a) => caps.has(a.cap));
+  WORDS = A.parole.filter((w) => temaOk(w.tema) && (S.ver === "leb" ? !w.solo : w.mp));
+  MODV = A.moduli.filter((m) => m.v === "tutti" || m.v === S.ver);
+  TOT_VIDEO = MODV.reduce((n, m) => n + m.video.length, 0);
+  document.documentElement.dataset.ver = S.ver;
+  const tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.content = VERS[S.ver].colore;
+  document.title = VERS[S.ver].nome.toUpperCase() + " · ARABLE";
+  $$("#verSw button").forEach((b) => { const on = b.dataset.ver === S.ver; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
+  const fn = $("#footName"); if (fn) fn.textContent = VERS[S.ver].nome;
+}
+/* la parola nella lingua della versione, con l'altra forma accanto */
+const wv = (w) => S.ver === "msa"
+  ? { ar: w.msa, tr: w.msatr, alt: [w.msatr], altro: !w.solo && w.ar !== w.msa ? { ar: w.ar, tr: w.alt.join(" / "), nome: "In libanese" } : null }
+  : { ar: w.ar, tr: w.tr, alt: w.alt, altro: w.msa ? { ar: w.msa, tr: w.msatr, nome: "In arabo standard" } : null };
+const pk = (w) => (S.ver === "msa" ? "m" : "") + w.id;   // le flashcard delle due versioni hanno scatole diverse
 
 const dk = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 function addDay() { const t = dk(); if (!S.giorni.includes(t)) { S.giorni.push(t); S.giorni.sort(); } }
@@ -61,9 +93,9 @@ const solved = (id) => !!(S.es[id] && S.es[id].ok);
 const toReview = (id) => !!(S.es[id] && S.es[id].last === 0);
 function knownWords() {
   const hit = {};
-  for (const e of A.esercizi) if (e.parola && solved(e.id)) hit[e.parola] = (hit[e.parola] || 0) + 1;
+  for (const e of ESV) if (e.parola && solved(e.id)) hit[e.parola] = (hit[e.parola] || 0) + 1;
   let n = 0;
-  for (const w of A.parole) { const p = S.parole[w.id]; if ((p && p.b >= 3) || (hit[w.id] || 0) >= 2) n++; }
+  for (const w of WORDS) { const p = S.parole[pk(w)]; if ((p && p.b >= 3) || (hit[w.id] || 0) >= 2) n++; }
   return n;
 }
 
@@ -80,11 +112,19 @@ function pickVoice() {
   voice = vs.find((v) => /^ar[-_]LB/i.test(v.lang)) || vs.find((v) => /^ar[-_](SY|JO|PS)/i.test(v.lang)) || vs.find((v) => /^ar/i.test(v.lang)) || null;
 }
 if ("speechSynthesis" in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const TOUCH = matchMedia("(hover: none) and (pointer: coarse)").matches;
+/* su iPhone la voce parte solo dopo un tocco: al primo tocco si «sblocca» con una frase vuota e muta */
+if (IOS && "speechSynthesis" in window) {
+  const sblocca = () => { const u = new SpeechSynthesisUtterance(" "); u.volume = 0; speechSynthesis.speak(u); pickVoice(); };
+  addEventListener("touchend", sblocca, { once: true, passive: true });
+}
 let warnedVoice = false;
 function speak(text, rate = 0.82) {
   if (!text) return;
   if (!("speechSynthesis" in window)) { toast("Questo browser non sa leggere ad alta voce."); return; }
-  if (!voice && !warnedVoice) { warnedVoice = true; toast("Non trovo una voce araba: su Mac aggiungila da Impostazioni › Accessibilità › Contenuti letti."); }
+  if (!voice) pickVoice();
+  if (!voice && !warnedVoice) { warnedVoice = true; toast(IOS ? "Non trovo una voce araba: aggiungila da Impostazioni › Accessibilità › Contenuti letti › Voci › Arabo." : "Non trovo una voce araba: su Mac aggiungila da Impostazioni › Accessibilità › Contenuti letti."); }
   speechSynthesis.cancel();
   const parts = Array.isArray(text) ? text : [text];
   for (const t of parts) {
@@ -209,27 +249,30 @@ $("#btnHelp").addEventListener("click", () => {
 /* ================================================================== OGGI */
 const EPOCH = new Date(2026, 0, 1);
 const dailyNo = () => Math.floor((new Date(dk() + "T12:00") - EPOCH) / DAY) + 1;
+const ORDINE_SFIDA = {
+  leb: ["significato", "ascolto", "leggi", "traduci", "suoni", "coniuga", "lettere", "confronto", "scrivi", "ordina"],
+  msa: ["significato", "ascolto", "leggi", "traduci", "grammatica", "coniuga", "lettere", "confronto", "scrivi", "ordina"],
+};
 function dailyIds(key = dk()) {
-  const r = rng(hash("arable-" + key));
-  const order = ["significato", "ascolto", "leggi", "traduci", "suoni", "coniuga", "lettere", "confronto", "scrivi", "ordina"];
+  const r = rng(hash(VERS[S.ver].seme + key));
   const ids = [];
-  for (const t of order) {
-    const pool = A.esercizi.filter((e) => e.tipo === t && e.liv <= 2);
+  for (const t of ORDINE_SFIDA[S.ver]) {
+    const pool = ESV.filter((e) => e.tipo === t && e.liv <= 2);
     if (pool.length) ids.push(pool[Math.floor(r() * pool.length)].id);
   }
   return shuffle(ids, r);
 }
-function dailyState() { const k = dk(); return S.daily[k] || (S.daily[k] = { r: [] }); }
+function dailyState() { const k = (S.ver === "msa" ? "m" : "") + dk(); return S.daily[k] || (S.daily[k] = { r: [] }); }
 
 function greeting() {
-  const h = new Date().getHours();
-  if (h >= 5 && h < 12) return ["صباح الخير", "Saba7 el-khayr."];
-  if (h >= 12 && h < 18) return ["مرحبا", "Mar7aba."];
-  return ["مسا الخير", "Masa el-khayr."];
+  const h = new Date().getHours(), m = S.ver === "msa";
+  if (h >= 5 && h < 12) return m ? ["صَباحُ الخَيْر", "Ṣabāḥ al-khayr."] : ["صباح الخير", "Saba7 el-khayr."];
+  if (h >= 12 && h < 18) return m ? ["مَرْحَبًا", "Marḥaban."] : ["مرحبا", "Mar7aba."];
+  return m ? ["مَساءُ الخَيْر", "Masāʾ al-khayr."] : ["مسا الخير", "Masa el-khayr."];
 }
 const GIORNI = ["domenica", "lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato"];
 const MESI = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"];
-function nextArticle() { return ART.find((a) => !S.letti[a.id]) || ART[0]; }
+function nextArticle() { return ARTV.find((a) => !S.letti[a.id]) || ARTV[0]; }
 function anyProgress() { return Object.keys(S.es).length > 0 || Object.keys(S.letti).length > 0; }
 
 function renderOggi() {
@@ -237,10 +280,13 @@ function renderOggi() {
   $("#greetAr").textContent = ga;
   $("#greet").textContent = gl;
   const d = new Date();
-  const fatto = A.fatti[dailyNo() % A.fatti.length];
+  const fatti = S.ver === "msa" ? A.fattiMsa : A.fatti;
+  const fatto = fatti[dailyNo() % fatti.length];
   const nuovo = !anyProgress();
   $("#homeDate").textContent = nuovo
-    ? "Arable ti insegna il libanese, l'arabo che si parla a Beirut, e l'arabo standard che si legge in tutto il mondo arabo. Comincia dall'alfabeto o prova la sfida di oggi."
+    ? (S.ver === "msa"
+      ? "MSArable ti insegna l'arabo standard, quello dei libri, dei giornali e dei telegiornali, uguale dal Marocco all'Iraq. Comincia dall'alfabeto o prova la sfida di oggi."
+      : "Libanle ti insegna il libanese, l'arabo che si parla a Beirut, la variante più semplice e più parlata del Levante. Comincia dall'alfabeto o prova la sfida di oggi.")
     : `${GIORNI[d.getDay()][0].toUpperCase() + GIORNI[d.getDay()].slice(1)} ${d.getDate()} ${MESI[d.getMonth()]}. ${fatto}`;
   const ds = dailyState(); const ids = dailyIds();
   const art = nextArticle();
@@ -253,18 +299,18 @@ function renderOggi() {
   }
 
   // la banda rossa in basso: i numeri
-  const kw = knownWords(), nsol = A.esercizi.filter((e) => solved(e.id)).length, st = streak(), vis = Object.keys(S.video).length;
+  const kw = knownWords(), nsol = ESV.filter((e) => solved(e.id)).length, st = streak(), vis = MODV.reduce((n, m) => n + m.video.filter((v) => S.video[v[0]]).length, 0);
   $("#kpis").innerHTML = [
-    [kw, "/" + A.parole.length, "Parole imparate", "nelle flashcard e negli esercizi"],
-    [nsol, "/" + A.esercizi.length, "Esercizi risolti", "in " + CAPS_ES.length + " capitoli"],
+    [kw, "/" + WORDS.length, "Parole imparate", "nelle flashcard e negli esercizi"],
+    [nsol, "/" + ESV.length, "Esercizi risolti", "in " + CAPS_ES.length + " capitoli"],
     [st, st === 1 ? " giorno" : " giorni", "Di fila", "il record è " + bestStreak()],
-    [vis, "/" + TOT_VIDEO, "Video visti", "in " + A.moduli.length + " moduli"],
+    [vis, "/" + TOT_VIDEO, "Video visti", "in " + MODV.length + " moduli"],
   ].map(([v, sm, l, c], i) => `<div class="kpi rv" style="--i:${i}"><div class="v">${v}<small>${esc(sm)}</small></div><div class="l">${l}</div><div class="c">${c}</div></div>`).join("");
 
   // la sfida del giorno
   const r = ds.r, done = r.length >= ids.length, score = r.filter(Boolean).length;
   $("#dailyBox").innerHTML = `
-    <div class="cardhead"><h2>La sfida di oggi</h2><span class="num">Arable #${dailyNo()}</span></div>
+    <div class="cardhead"><h2>La sfida di oggi</h2><span class="num">${VERS[S.ver].nome} #${dailyNo()}</span></div>
     <p class="big num">${done ? `${score} su ${ids.length}` : r.length ? `${r.length} di ${ids.length} fatte` : "Dieci domande"}</p>
     <p>${done ? `Torna domani per la sfida #${dailyNo() + 1}. ${score >= 8 ? "Mabrouk!" : "Le risposte sbagliate restano in Da ripassare."}` : "Le stesse per tutti, oggi: una per tipo, dal significato all'ascolto, dalla lettura ai verbi. Il risultato si copia come quello di Wordle."}</p>
     <div class="dots" aria-label="Risposte di oggi">${ids.map((_, i) => `<i class="${r[i] === 1 ? "ok" : r[i] === 0 ? "ko" : ""}"></i>`).join("")}</div>
@@ -273,11 +319,11 @@ function renderOggi() {
   else $("#dGo").onclick = startDaily;
 
   // anelli
-  const letti = Object.keys(S.letti).filter((k) => ARTI.has(k)).length;
-  const lt = A.esercizi.filter((e) => e.tipo === "lettere" || e.tipo === "leggi");
-  const cj = A.esercizi.filter((e) => e.tipo === "coniuga");
+  const letti = ARTV.filter((a) => S.letti[a.id]).length;
+  const lt = ESV.filter((e) => e.tipo === "lettere" || e.tipo === "leggi");
+  const cj = ESV.filter((e) => e.tipo === "coniuga");
   const ring = (v, tot, t) => { const c = 2 * Math.PI * 26, p = tot ? v / tot : 0; return `<div class="ring"><svg viewBox="0 0 64 64" aria-hidden="true"><circle class="bg" cx="32" cy="32" r="26"/><circle class="fg" cx="32" cy="32" r="26" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${(c * (1 - p)).toFixed(1)}"/></svg><div><b>${v}<span> / ${tot}</span></b><span>${t}</span></div></div>`; };
-  $("#rings").innerHTML = ring(letti, ART.length, "lezioni lette in Impara") + ring(lt.filter((e) => solved(e.id)).length, lt.length, "esercizi su lettere e lettura") + ring(cj.filter((e) => solved(e.id)).length, cj.length, "verbi coniugati");
+  $("#rings").innerHTML = ring(letti, ARTV.length, "lezioni lette in Impara") + ring(lt.filter((e) => solved(e.id)).length, lt.length, "esercizi su lettere e lettura") + ring(cj.filter((e) => solved(e.id)).length, cj.length, "verbi coniugati");
 
   // la prossima lezione
   const cap = CAP.get(art.cap);
@@ -286,9 +332,9 @@ function renderOggi() {
   $("#nEs").onclick = () => { setFilterChapters(art.cap ? [art.cap] : [1]); go("allenamento"); };
 
   // la parola del giorno
-  const w = A.parole[hash("parola-" + dk()) % A.parole.length];
-  const due = A.parole.filter((x) => S.parole[x.id] && S.parole[x.id].due <= Date.now()).length;
-  $("#ripBox").innerHTML = `<h3>La parola di oggi</h3><div class="wordday"><span class="ar">${esc(w.ar)}</span>${sayBtn(w.ar)}</div><p class="t">${esc(w.tr)}</p><p>${esc(w.it)} <span class="meta">· in arabo standard <span class="ar">${esc(w.msa)}</span> ${esc(w.msatr)}</span></p><div class="row actions"><button class="btn" id="rGo">${due ? `Ripassa ${due} ${due === 1 ? "parola" : "parole"}` : "Apri le flashcard"}</button></div>`;
+  const w = WORDS[hash(VERS[S.ver].seme + "parola-" + dk()) % WORDS.length], f = wv(w);
+  const due = WORDS.filter((x) => S.parole[pk(x)] && S.parole[pk(x)].due <= Date.now()).length;
+  $("#ripBox").innerHTML = `<h3>La parola di oggi</h3><div class="wordday"><span class="ar">${esc(f.ar)}</span>${sayBtn(f.ar)}</div><p class="t">${esc(f.tr)}</p><p>${esc(w.it)}${f.altro ? ` <span class="meta">· ${f.altro.nome.toLowerCase()} <span class="ar">${esc(f.altro.ar)}</span> ${esc(f.altro.tr)}</span>` : ""}</p><div class="row actions"><button class="btn" id="rGo">${due ? `Ripassa ${due} ${due === 1 ? "parola" : "parole"}` : "Apri le flashcard"}</button></div>`;
   $("#rGo").onclick = () => go("parole");
 
   // capitoli
@@ -310,7 +356,7 @@ function startDaily() {
 function dailyText() {
   const ds = dailyState(), ids = dailyIds();
   // i quadratini sono il testo da incollare in chat, come in Wordle, non un pezzo dell'interfaccia
-  return `Arable #${dailyNo()} ${ds.r.filter(Boolean).length}/${ids.length}\n${ids.map((_, i) => (ds.r[i] ? "🟩" : "🟥")).join("")}\nlibanese e arabo, ogni giorno`; // taste-skill-ignore
+  return `${VERS[S.ver].nome} #${dailyNo()} ${ds.r.filter(Boolean).length}/${ids.length}\n${ids.map((_, i) => (ds.r[i] ? "🟩" : "🟥")).join("")}\n${S.ver === "msa" ? "l'arabo standard" : "il libanese"}, ogni giorno`; // taste-skill-ignore
 }
 async function copyDaily() {
   const ok = await copy(dailyText());
@@ -327,7 +373,7 @@ function showDailyResult(keepShare) {
   const ds = dailyState(), ids = dailyIds(), sc = ds.r.filter(Boolean).length;
   $("#resT").textContent = "La sfida di oggi";
   $("#resScore").innerHTML = `${sc}<small> / ${ids.length}</small>`;
-  $("#resInfo").textContent = `Arable #${dailyNo()} · ${streak()} ${streak() === 1 ? "giorno" : "giorni"} di fila`;
+  $("#resInfo").textContent = `${VERS[S.ver].nome} #${dailyNo()} · ${streak()} ${streak() === 1 ? "giorno" : "giorni"} di fila`;
   if (!keepShare) $("#resShare").classList.add("hidden");
   $("#resList").innerHTML = `<div class="hist">${ids.map((id, i) => { const e = EX.get(id); return `<div class="h"><span>${esc(e.titolo)}: ${arWrap(answerText(e))}</span><b class="${ds.r[i] ? "ok" : "ko"}">${ds.r[i] === 1 ? "giusta" : ds.r[i] === 0 ? "sbagliata" : "—"}</b></div>`; }).join("")}</div>`;
   $("#resCopy").classList.remove("hidden");
@@ -336,14 +382,17 @@ function showDailyResult(keepShare) {
 }
 
 /* ================================================================== IMPARA */
+function otherVerFor(cap) { const c = CAP.get(cap); return c && c.v !== "tutti" && c.v !== S.ver ? c.v : null; }
 function renderImpara(id) {
-  const i = ARTI.has(id) ? ARTI.get(id) : ARTI.get(nextArticle().id);
-  const a = ART[i];
+  // un indirizzo che porta a una lezione dell'altra versione la fa diventare la versione attiva
+  if (ARTI.has(id)) { const o = otherVerFor(ART[ARTI.get(id)].cap); if (o) { S.ver = o; save(); applyVer(); } }
+  const a = ARTI.has(id) ? ART[ARTI.get(id)] : nextArticle();
+  const i = ARTV.indexOf(a);
   S.letti[a.id] = 1; save();
   // indice
   let nav = "";
-  for (const c of A.capitoli) {
-    const list = ART.filter((x) => x.cap === c.n);
+  for (const c of CAPV) {
+    const list = ARTV.filter((x) => x.cap === c.n);
     if (!list.length) continue;
     nav += `<p class="cap">${esc(c.t)}</p>` + list.map((x) => `<button data-a="${x.id}" class="${x.id === a.id ? "on " : ""}${S.letti[x.id] ? "read" : ""}"${x.id === a.id ? ' aria-current="page"' : ""}><span class="ck"></span>${esc(x.titolo)}</button>`).join("");
   }
@@ -352,7 +401,7 @@ function renderImpara(id) {
   const on = $("button.on", nv); if (on && nv.scrollHeight > nv.clientHeight) nv.scrollTop = on.offsetTop - nv.clientHeight / 3;
 
   const cap = CAP.get(a.cap);
-  const prev = ART[i - 1], next = ART[i + 1];
+  const prev = ARTV[i - 1], next = ARTV[i + 1];
   const hasEs = (byCap[a.cap] || []).length > 0;
   $("#impArt").innerHTML = `<p class="kick">${esc(cap.t)} · ${esc(cap.s)}</p><h1>${esc(a.titolo)}</h1>${a.blocchi.map(blocco).join("")}
     <div class="impfoot">${prev ? `<button class="btn" data-a="${prev.id}">‹ ${esc(prev.titolo)}</button>` : "<span></span>"}
@@ -377,9 +426,14 @@ function blocco(b) {
     const rows = A.persone.map((p, i) => `<tr><td><b>${esc(p)}</b> <span class="meta">${esc(A.personeIt[i])}</span></td><td>${esc(v.pres[i])}</td><td>${v.pass_ ? esc(v.pass_[i]) : "—"}</td><td>${esc(v.fut[i])}</td></tr>`).join("");
     return `<div class="box"><b class="h">${esc(v.it)}: <span class="ar">${esc(v.ar)}</span> · in arabo standard <span class="ar">${esc(v.msa)}</span></b><div class="tbl"><table><thead><tr><th></th><th>Presente</th><th>Passato</th><th>Futuro</th></tr></thead><tbody>${rows}</tbody></table></div>${v.pass_ ? "" : '<p class="tip">Al passato questo verbo si usa poco: per «mi è piaciuto» si dice ʿajabne.</p>'}</div>`;
   }
+  if (k === "coniugam") {
+    const v = A.verbiMsa.find((y) => y.id === x[0]); if (!v) return "";
+    const rows = A.personeMsa.map((p, i) => `<tr><td><span class="ar">${esc(p)}</span> <span class="meta">${esc(A.personeIt[i])}</span></td><td>${arTr(v.pass_[i].ar + " · " + v.pass_[i].t)}</td><td>${arTr(v.pres[i].ar + " · " + v.pres[i].t)}</td></tr>`).join("");
+    return `<div class="box"><b class="h">${esc(v.it)}: <span class="ar">${esc(v.ar)}</span>${v.forma ? ` · forma ${esc(v.forma)}` : ""}${v.tipo ? ` · verbo ${esc(v.tipo)}` : ""}</b><div class="tbl"><table><thead><tr><th></th><th>Passato</th><th>Presente</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+  }
   if (k === "parole") {
-    const list = A.parole.filter((w) => w.tema === x[0]);
-    const row = (w, hide) => `<div class="exrow${hide ? " more-w hidden" : ""}">${sayBtn(w.ar)}<span class="ar">${esc(w.ar)}</span><span class="tr">${esc(w.alt.join(" / "))}</span><span class="it">${esc(w.it)}</span></div>`;
+    const list = A.parole.filter((w) => w.tema === x[0] && (S.ver === "leb" ? !w.solo : w.mp));
+    const row = (w, hide) => { const f = wv(w); return `<div class="exrow${hide ? " more-w hidden" : ""}">${sayBtn(f.ar)}<span class="ar">${esc(f.ar)}</span><span class="tr">${esc(f.alt.join(" / "))}</span><span class="it">${esc(w.it)}</span></div>`; };
     return `<div class="exs">${list.map((w, i) => row(w, i >= 10)).join("")}</div><div class="row">${list.length > 10 ? `<button class="linkbtn" data-more>Mostra tutte le ${list.length} parole</button>` : ""}<button class="linkbtn" data-fc="${esc(x[0])}">Ripassale con le flashcard</button></div>`;
   }
   if (k === "video") {
@@ -466,8 +520,11 @@ function wireArticle(root) {
 
 /* ================================================================== ALLENAMENTO */
 function filtri() {
-  if (!S.filtri) S.filtri = { ch: CAPS_ES.slice(), st: "", q: "", liv: [], tipo: [] };
-  return S.filtri;
+  S.filtriV ||= {};
+  if (!S.filtriV[S.ver]) S.filtriV[S.ver] = { ch: CAPS_ES.slice(), st: "", q: "", liv: [], tipo: [] };
+  const f = S.filtriV[S.ver];
+  f.ch = f.ch.filter((n) => CAPS_ES.includes(n));
+  return f;
 }
 function setFilterChapters(ch) { const f = filtri(); f.ch = ch.slice(); f.st = ""; f.q = ""; f.liv = []; f.tipo = []; save(); }
 const normAr = (s) => String(s).replace(/[\u064B-\u0652\u0670\u0640]/g, "");
@@ -481,7 +538,7 @@ function hay(e) {
 }
 function filtered() {
   const f = filtri(), q = normAr(f.q.trim().toLowerCase()), ch = new Set(f.ch), liv = new Set(f.liv), tipo = new Set(f.tipo);
-  return A.esercizi.filter((e) => ch.has(e.cap) && (!liv.size || liv.has(e.liv)) && (!tipo.size || tipo.has(e.tipo))
+  return ESV.filter((e) => ch.has(e.cap) && (!liv.size || liv.has(e.liv)) && (!tipo.size || tipo.has(e.tipo))
     && (!f.st || (f.st === "done" ? solved(e.id) : f.st === "todo" ? !solved(e.id) : toReview(e.id)))
     && (!q || hay(e).includes(q)));
 }
@@ -498,14 +555,14 @@ function renderList() {
   $$("#fState button").forEach((b) => { b.classList.toggle("on", b.dataset.v === f.st); b.onclick = () => { f.st = b.dataset.v; listShown = 80; save(); renderList(); }; });
   $("#fLiv").innerHTML = [1, 2, 3, 4].map((l) => `<button data-v="${l}" class="${f.liv.includes(l) ? "on" : ""}" aria-pressed="${f.liv.includes(l)}">${LIV[l]}</button>`).join("");
   $$("#fLiv button").forEach((b) => (b.onclick = () => { const v = +b.dataset.v; f.liv = f.liv.includes(v) ? f.liv.filter((x) => x !== v) : [...f.liv, v]; listShown = 80; save(); renderList(); }));
-  $("#fTipo").innerHTML = Object.entries(TIPI).map(([k, t]) => `<button data-v="${k}" class="${f.tipo.includes(k) ? "on" : ""}" aria-pressed="${f.tipo.includes(k)}">${t}</button>`).join("");
+  $("#fTipo").innerHTML = Object.entries(TIPI).filter(([k]) => ESV.some((e) => e.tipo === k)).map(([k, t]) => `<button data-v="${k}" class="${f.tipo.includes(k) ? "on" : ""}" aria-pressed="${f.tipo.includes(k)}">${t}</button>`).join("");
   $$("#fTipo button").forEach((b) => (b.onclick = () => { const v = b.dataset.v; f.tipo = f.tipo.includes(v) ? f.tipo.filter((x) => x !== v) : [...f.tipo, v]; listShown = 80; save(); renderList(); }));
   const qi = $("#fQ"); if (qi.value !== f.q) qi.value = f.q;
 
   const list = filtered();
   const nsol = list.filter((e) => solved(e.id)).length;
-  const tot = A.esercizi.filter((e) => solved(e.id)).length;
-  $("#listInfo").textContent = `${A.esercizi.length} esercizi in ${CAPS_ES.length} capitoli, ne hai risolti ${tot}. Con questi filtri: ${list.length}, risolti ${nsol}.`;
+  const tot = ESV.filter((e) => solved(e.id)).length;
+  $("#listInfo").textContent = `${VERS[S.ver].nome}: ${ESV.length} esercizi in ${CAPS_ES.length} capitoli, ne hai risolti ${tot}. Con questi filtri: ${list.length}, risolti ${nsol}.`;
   $("#listMeter").style.width = list.length ? (100 * nsol) / list.length + "%" : "0";
   let html = "", shown = 0;
   for (const n of CAPS_ES) {
@@ -532,7 +589,7 @@ $("#fQ").addEventListener("input", (ev) => { clearTimeout(qT); qT = setTimeout((
 $("#chToggle").addEventListener("click", () => { const open = $("#chSide").classList.toggle("open"); $("#chToggle").setAttribute("aria-expanded", open); });
 $("#chAll").addEventListener("click", () => { filtri().ch = CAPS_ES.slice(); save(); renderList(); });
 $("#chNone").addEventListener("click", () => { filtri().ch = []; save(); renderList(); });
-$("#btnReset").addEventListener("click", () => { S.filtri = null; listShown = 80; save(); renderList(); });
+$("#btnReset").addEventListener("click", () => { S.filtriV[S.ver] = null; listShown = 80; save(); renderList(); });
 $("#btnMore").addEventListener("click", () => { listShown += 80; renderList(); });
 $("#btnBegin").addEventListener("click", () => {
   const list = filtered(); if (!list.length) return toast("Nessun esercizio con questi filtri.");
@@ -573,6 +630,7 @@ function tilePool(e) {
 function renderEs(id) {
   const e = EX.get(id);
   if (!e) { go("allenamento"); return; }
+  const o = otherVerFor(e.cap); if (o) { S.ver = o; save(); applyVer(); sess = null; }
   if (!sess || !sess.ids.includes(id)) {
     const list = filtered(); const ids = list.some((x) => x.id === id) ? list.map((x) => x.id) : byCap[e.cap].map((x) => x.id);
     sess = { kind: "list", ids, i: ids.indexOf(id) };
@@ -747,19 +805,24 @@ document.addEventListener("click", (ev) => { const b = ev.target.closest("[data-
 /* ================================================================== CORSO */
 function renderCorso(mid) {
   const st = S.corso || {};
-  let m = MOD.get(mid) || MOD.get(st.m) || A.moduli.find((x) => x.video.some((v) => !S.video[v[0]])) || A.moduli[0];
+  const modOk = (x) => x && MODV.includes(x);
+  if (MOD.get(mid) && !modOk(MOD.get(mid))) { S.ver = MOD.get(mid).v; save(); applyVer(); }
+  let m = [MOD.get(mid), MOD.get(st.m)].find(modOk) || MODV.find((x) => x.video.some((v) => !S.video[v[0]])) || MODV[0];
   let i = st.m === m.id && typeof st.i === "number" ? st.i : Math.max(0, m.video.findIndex((v) => !S.video[v[0]]));
   if (i >= m.video.length) i = 0;
   S.corso = { m: m.id, i }; save();
-  $("#modList").innerHTML = A.moduli.map((x) => { const s = x.video.filter((v) => S.video[v[0]]).length; return `<button data-m="${x.id}" class="${x.id === m.id ? "on" : ""}"${x.id === m.id ? ' aria-current="true"' : ""}><span class="nm">${esc(x.titolo)}</span><span class="c">${s}/${x.video.length}</span><span class="mtrack"><i style="width:${(100 * s) / x.video.length}%"></i></span></button>`; }).join("");
+  $("#corsoLede").textContent = S.ver === "msa"
+    ? `Le migliori lezioni gratuite di arabo standard su YouTube, in ${MODV.length} moduli che seguono i capitoli di Impara, con gli appunti in italiano.`
+    : `Le migliori lezioni gratuite di libanese su YouTube, in ${MODV.length} moduli che seguono i capitoli di Impara, con gli appunti in italiano.`;
+  $("#modList").innerHTML = MODV.map((x) => { const s = x.video.filter((v) => S.video[v[0]]).length; return `<button data-m="${x.id}" class="${x.id === m.id ? "on" : ""}"${x.id === m.id ? ' aria-current="true"' : ""}><span class="nm">${esc(x.titolo)}</span><span class="c">${s}/${x.video.length}</span><span class="mtrack"><i style="width:${(100 * s) / x.video.length}%"></i></span></button>`; }).join("");
   $$("#modList button").forEach((b) => (b.onclick = () => { S.corso = { m: b.dataset.m }; go("corso-" + b.dataset.m); }));
   $("#mTitle").textContent = m.titolo;
-  $("#mSub").textContent = `${m.lingua === "MSA" ? "Arabo standard" : m.lingua} · capitoli: ${m.cap.map((n) => CAP.get(n).t).join(", ")}`;
+  $("#mSub").textContent = `${m.lingua === "MSA" ? "Arabo standard" : m.lingua} · capitoli: ${m.cap.filter(capOk).map((n) => CAP.get(n).t).join(", ")}`;
   $("#mCount").textContent = `${m.video.filter((v) => S.video[v[0]]).length} di ${m.video.length} viste`;
   $("#mApp").innerHTML = `<ul>${m.appunti.map((a) => `<li>${esc(a)}</li>`).join("")}</ul>`;
-  $("#mEs").onclick = () => { setFilterChapters(m.cap.filter((n) => byCap[n])); go("allenamento"); };
-  const firstArt = ART.find((a) => m.cap.includes(a.cap));
-  $("#mImp").onclick = () => go("impara-" + (firstArt ? firstArt.id : ART[0].id));
+  $("#mEs").onclick = () => { setFilterChapters(m.cap.filter((n) => byCap[n] && capOk(n))); go("allenamento"); };
+  const firstArt = ARTV.find((a) => m.cap.includes(a.cap));
+  $("#mImp").onclick = () => go("impara-" + (firstArt ? firstArt.id : ARTV[0].id));
   drawLessons(m, i);
   // canali e fonti
   $("#canali").innerHTML = Object.values(A.canali).map((c) => `<a class="fonte" href="${esc(c.url)}" target="_blank" rel="noopener"><b>${esc(c.nome)}</b><small>${esc(c.chi)}</small><p>${esc(c.cosa)}</p></a>`).join("");
@@ -796,13 +859,14 @@ function refreshCorsoCounts(m) {
 /* ================================================================== PAROLE: flashcard con cinque scatole */
 const INT = [0, 0, DAY, 3 * DAY, 7 * DAY, 21 * DAY];
 const fc = { w: null, shown: false, last: null, force: false };
-function deck() { return A.parole.filter((w) => !S.fcTema || w.tema === S.fcTema); }
+function deck() { return WORDS.filter((w) => !S.fcTema || w.tema === S.fcTema); }
 function pickCard() {
   const d = deck(), now = Date.now();
-  const due = d.filter((w) => S.parole[w.id] && S.parole[w.id].due <= now).sort((a, b) => S.parole[a.id].b - S.parole[b.id].b || S.parole[a.id].due - S.parole[b.id].due);
-  const fresh = d.filter((w) => !S.parole[w.id]);
+  const P = (w) => S.parole[pk(w)];
+  const due = d.filter((w) => P(w) && P(w).due <= now).sort((a, b) => P(a).b - P(b).b || P(a).due - P(b).due);
+  const fresh = d.filter((w) => !P(w));
   let pool = due.length ? due : fresh;
-  if (!pool.length && fc.force) pool = d.slice().sort((a, b) => S.parole[a.id].b - S.parole[b.id].b);
+  if (!pool.length && fc.force) pool = d.slice().sort((a, b) => P(a).b - P(b).b);
   if (!pool.length) return null;
   if (pool.length > 1 && pool[0].id === fc.last) return pool[1];
   if (pool.length === 1 && pool[0].id === fc.last && fresh.length && pool !== fresh) return fresh[0];
@@ -810,57 +874,61 @@ function pickCard() {
 }
 function renderParole() {
   const sel = $("#fcTema");
-  if (!sel.options.length) {
-    sel.innerHTML = `<option value="">Tutte le parole (${A.parole.length})</option>` + Object.entries(A.temi).map(([k, t]) => `<option value="${k}">${esc(t.t)} (${A.parole.filter((w) => w.tema === k).length})</option>`).join("");
+  if (S.fcTema && !temaOk(S.fcTema)) S.fcTema = "";
+  if (sel.dataset.ver !== S.ver) {
+    sel.dataset.ver = S.ver;
+    sel.innerHTML = `<option value="">Tutte le parole (${WORDS.length})</option>` + Object.entries(A.temi).filter(([k]) => temaOk(k)).map(([k, t]) => `<option value="${k}">${esc(t.t)} (${WORDS.filter((w) => w.tema === k).length})</option>`).join("");
     sel.onchange = () => { S.fcTema = sel.value; fc.force = false; save(); fc.w = null; drawCard(); drawBoxes(); };
     $("#fcRev").onchange = () => { S.fcRev = $("#fcRev").checked; save(); drawCard(); };
   }
   sel.value = S.fcTema || ""; $("#fcRev").checked = !!S.fcRev;
+  const m = S.ver === "msa";
+  $("#dictHd").innerHTML = `<span></span><span>${m ? "Arabo standard" : "Libanese"}</span><span>${m ? "Trascrizione" : "Arabizi"}</span><span>Italiano</span><span class="msa">${m ? "Libanese" : "Arabo standard"}</span>`;
   fc.w = null; drawCard(); drawBoxes(); drawDict();
 }
 function drawBoxes() {
   const d = deck(), cnt = [0, 0, 0, 0, 0, 0];
-  for (const w of d) { const p = S.parole[w.id]; if (p) cnt[p.b]++; }
-  const nuove = d.filter((w) => !S.parole[w.id]).length, due = d.filter((w) => S.parole[w.id] && S.parole[w.id].due <= Date.now()).length;
+  for (const w of d) { const p = S.parole[pk(w)]; if (p) cnt[p.b]++; }
+  const nuove = d.filter((w) => !S.parole[pk(w)]).length, due = d.filter((w) => S.parole[pk(w)] && S.parole[pk(w)].due <= Date.now()).length;
   const label = ["", "ogni volta", "dopo 1 giorno", "dopo 3 giorni", "dopo 7 giorni", "dopo 21 giorni"];
   $("#fcBoxes").innerHTML = [1, 2, 3, 4, 5].map((b) => `<div><b>${cnt[b]}</b><small>${label[b]}</small></div>`).join("");
-  $("#fcInfo").textContent = `${nuove} ${nuove === 1 ? "parola nuova" : "parole nuove"} e ${due} da ripassare adesso. Tasti: spazio per girare la carta, 1 non la sapevo, 2 la sapevo.`;
+  $("#fcInfo").textContent = `${nuove} ${nuove === 1 ? "parola nuova" : "parole nuove"} e ${due} da ripassare adesso. ${TOUCH ? "Tocca la carta per girarla, poi scorri a destra se la sapevi, a sinistra se no." : "Tasti: spazio per girare la carta, 1 non la sapevo, 2 la sapevo."}`;
 }
 function drawCard() {
   const box = $("#fcCard");
   if (!fc.w) { fc.w = pickCard(); fc.shown = false; }
   const w = fc.w;
   if (!w) {
-    const d = deck(); const next = d.map((x) => S.parole[x.id] && S.parole[x.id].due).filter(Boolean).sort((a, b) => a - b)[0];
+    const d = deck(); const next = d.map((x) => S.parole[pk(x)] && S.parole[pk(x)].due).filter(Boolean).sort((a, b) => a - b)[0];
     box.innerHTML = `<div class="face"><p class="it">Hai ripassato tutto.</p><p class="meta">${next ? `La prossima parola torna ${new Date(next).toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long" })}.` : ""}</p></div><div class="acts"><button class="btn primary big" id="fcMore">Ripassa comunque</button></div>`;
     $("#fcMore").onclick = () => { fc.force = true; fc.w = null; drawCard(); };
     return;
   }
-  const p = S.parole[w.id];
+  const p = S.parole[pk(w)], f = wv(w);
   const where = `${esc(A.temi[w.tema].t)} · ${p ? `scatola ${p.b}` : "nuova"}`;
-  const front = S.fcRev ? `<div class="it">${esc(w.it)}</div>` : `<div class="ar">${esc(w.ar)}</div>`;
-  const back = S.fcRev ? `<div class="ar">${esc(w.ar)}</div><div class="tr">${esc(w.alt.join(" / "))}</div>` : `<div class="tr">${esc(w.alt.join(" / "))}</div><div class="it">${esc(w.it)}</div>`;
-  box.innerHTML = `<p class="meta">${where}</p><div class="face">${front}${fc.shown ? back + `<div class="msa">In arabo standard: <span class="ar">${esc(w.msa)}</span> ${esc(w.msatr)}</div>` : ""}</div>
-    <div class="acts">${sayBtn(w.ar, true)}${fc.shown ? '<button class="btn no big" id="fcNo">Non la sapevo</button><button class="btn primary big" id="fcYes">La sapevo</button>' : '<button class="btn primary big" id="fcShow">Gira la carta</button>'}</div>`;
+  const front = S.fcRev ? `<div class="it">${esc(w.it)}</div>` : `<div class="ar">${esc(f.ar)}</div>`;
+  const back = S.fcRev ? `<div class="ar">${esc(f.ar)}</div><div class="tr">${esc(f.alt.join(" / "))}</div>` : `<div class="tr">${esc(f.alt.join(" / "))}</div><div class="it">${esc(w.it)}</div>`;
+  box.innerHTML = `<p class="meta">${where}</p><div class="face">${front}${fc.shown ? back + (f.altro ? `<div class="msa">${f.altro.nome}: <span class="ar">${esc(f.altro.ar)}</span> ${esc(f.altro.tr)}</div>` : "") : ""}</div>
+    <div class="acts">${sayBtn(f.ar, true)}${fc.shown ? '<button class="btn no big" id="fcNo">Non la sapevo</button><button class="btn primary big" id="fcYes">La sapevo</button>' : '<button class="btn primary big" id="fcShow">Gira la carta</button>'}</div>`;
   if (fc.shown) { $("#fcNo").onclick = () => rateCard(false); $("#fcYes").onclick = () => rateCard(true); }
   else $("#fcShow").onclick = revealCard;
 }
-function revealCard() { fc.shown = true; drawCard(); if (!S.fcRev) return; speak(fc.w.ar); }
+function revealCard() { fc.shown = true; drawCard(); if (!S.fcRev) return; speak(wv(fc.w).ar); }
 function rateCard(ok) {
   const w = fc.w; if (!w) return;
-  const p = S.parole[w.id] || { b: 1 };
-  p.b = ok ? Math.min(5, (S.parole[w.id] ? p.b : 1) + 1) : 1;
+  const k = pk(w), p = S.parole[k] || { b: 1 };
+  p.b = ok ? Math.min(5, (S.parole[k] ? p.b : 1) + 1) : 1;
   p.due = Date.now() + INT[p.b];
-  S.parole[w.id] = p; addDay(); save();
+  S.parole[k] = p; addDay(); save();
   fc.last = w.id; fc.w = null; drawCard(); drawBoxes();
   const c = $("#fcCard"); c.classList.remove("pop"); void c.offsetWidth; c.classList.add("pop");
 }
 let dictShown = 60;
 function drawDict() {
   const q = normAr($("#dQ").value.trim().toLowerCase());
-  const list = A.parole.filter((w) => !q || normAr([w.ar, w.alt.join(" "), w.it, w.msa, w.msatr].join(" ").toLowerCase()).includes(q));
+  const list = WORDS.filter((w) => !q || normAr([w.ar, w.alt.join(" "), w.it, w.msa, w.msatr].join(" ").toLowerCase()).includes(q));
   $("#dictCount").textContent = `${list.length} parole`;
-  $("#dictRows").innerHTML = list.slice(0, dictShown).map((w) => `<div class="rowd">${sayBtn(w.ar)}<span class="ar">${esc(w.ar)}</span><span class="tr">${esc(w.alt.join(" / "))}</span><span>${esc(w.it)}</span><span class="msa"><span class="ar">${esc(w.msa)}</span> ${esc(w.msatr)}</span></div>`).join("") || '<p class="meta" style="padding:12px">Nessuna parola trovata.</p>';
+  $("#dictRows").innerHTML = list.slice(0, dictShown).map((w) => { const f = wv(w); return `<div class="rowd">${sayBtn(f.ar)}<span class="ar">${esc(f.ar)}</span><span class="tr">${esc(f.alt.join(" / "))}</span><span>${esc(w.it)}</span><span class="msa">${f.altro ? `<span class="ar">${esc(f.altro.ar)}</span> ${esc(f.altro.tr)}` : "—"}</span></div>`; }).join("") || '<p class="meta" style="padding:12px">Nessuna parola trovata.</p>';
   $("#dMore").classList.toggle("hidden", list.length <= dictShown);
   $("#dMore").textContent = `Mostra altre (${list.length - dictShown})`;
 }
@@ -872,20 +940,21 @@ let timer = null;
 function saveProva() { S.prova = sess && sess.kind === "prova" ? sess : null; save(); }
 function renderProva() {
   const ch = $("#pCh");
-  if (!ch.options.length) ch.innerHTML = '<option value="all">Tutti i capitoli</option><option value="read">I capitoli che hai letto in Impara</option>' + CAPS_ES.map((n) => `<option value="${n}">${esc(CAP.get(n).t)}</option>`).join("");
+  if (ch.dataset.ver !== S.ver) ch.dataset.ver = S.ver, ch.innerHTML = '<option value="all">Tutti i capitoli</option><option value="read">I capitoli che hai letto in Impara</option>' + CAPS_ES.map((n) => `<option value="${n}">${esc(CAP.get(n).t)}</option>`).join("");
   const live = S.prova && S.prova.end > Date.now();
   if (S.prova && !live) { sess = S.prova; consegna(); return; }
   $("#btnProvaResume").classList.toggle("hidden", !live);
-  $("#provaHist").innerHTML = S.prove.length ? S.prove.slice(0, 8).map((p) => `<div class="h"><span>${new Date(p.d + "T12:00").toLocaleDateString("it-IT", { day: "numeric", month: "long" })} · ${p.n} domande · ${Math.round(p.sec / 60)} min</span><b class="num">${p.pct}%</b></div>`).join("") : '<p class="meta">Ancora nessuna prova.</p>';
+  const prove = S.prove.filter((p) => (p.v || "leb") === S.ver);
+  $("#provaHist").innerHTML = prove.length ? prove.slice(0, 8).map((p) => `<div class="h"><span>${new Date(p.d + "T12:00").toLocaleDateString("it-IT", { day: "numeric", month: "long" })} · ${p.n} domande · ${Math.round(p.sec / 60)} min</span><b class="num">${p.pct}%</b></div>`).join("") : '<p class="meta">Ancora nessuna prova.</p>';
 }
 $("#btnProvaResume").addEventListener("click", () => { sess = S.prova; go("es-" + sess.ids[sess.i || 0]); });
 $("#btnProvaStart").addEventListener("click", () => {
   const n = +$("#pN").value, min = +$("#pTime").value, lv = $("#pLiv").value, chv = $("#pCh").value;
   let caps = CAPS_ES;
-  if (chv === "read") { const s = new Set(ART.filter((a) => S.letti[a.id]).map((a) => a.cap)); caps = CAPS_ES.filter((c) => s.has(c)); if (!caps.length) { toast("Non hai ancora letto lezioni: uso tutti i capitoli."); caps = CAPS_ES; } }
+  if (chv === "read") { const s = new Set(ARTV.filter((a) => S.letti[a.id]).map((a) => a.cap)); caps = CAPS_ES.filter((c) => s.has(c)); if (!caps.length) { toast("Non hai ancora letto lezioni: uso tutti i capitoli."); caps = CAPS_ES; } }
   else if (chv !== "all") caps = [+chv];
   const set = new Set(caps);
-  let pool = A.esercizi.filter((e) => set.has(e.cap));
+  let pool = ESV.filter((e) => set.has(e.cap));
   const dlg = pool.filter((e) => e.tipo === "dialogo");
   if (lv === "1") pool = pool.filter((e) => e.liv === 1);
   else if (lv === "3") pool = pool.filter((e) => e.liv >= 3);
@@ -931,7 +1000,7 @@ function consegna() {
     if (p < m) wrong.push(e);
   }
   const sec = Math.round((Math.min(Date.now(), s.end) - s.start) / 1000), pct = max ? Math.round((100 * pt) / max) : 0;
-  S.prove.unshift({ d: dk(), n: s.ids.length, pt, max, pct, sec }); S.prove = S.prove.slice(0, 30);
+  S.prove.unshift({ d: dk(), n: s.ids.length, pt, max, pct, sec, v: S.ver }); S.prove = S.prove.slice(0, 30);
   S.prova = null; sess = null; save();
   $("#resT").textContent = "Prova consegnata";
   $("#resScore").innerHTML = `${pct}<small>%</small>`;
@@ -952,6 +1021,45 @@ function loadMedia() {
 /* ================================================================== avvio */
 $("#heroCedar").innerHTML = cedarSvg("var(--cedar)", "");
 $(".brand svg").innerHTML = '<rect width="32" height="32" rx="8" fill="#fff"/><svg x="3" y="4" width="26" height="24" viewBox="0 0 300 340">' + cedarPaths("#007a3d") + "</svg>";
+/* il cambio di versione: tutto si ricalcola e si resta nella stessa sezione */
+function setVer(v) {
+  if (v === S.ver || !VERS[v]) return;
+  const art = view === "impara" ? decodeURIComponent(location.hash.slice(1)).replace(/^impara-?/, "") : "";
+  S.ver = v; save(); applyVer(); sess = null; fc.w = null; fc.last = null; listShown = 80;
+  toast(`${VERS[v].nome}: ${VERS[v].lingua}.`);
+  if (view === "es") go("allenamento");
+  else if (view === "impara") go("impara-" + (ARTI.has(art) && ARTV.includes(ART[ARTI.get(art)]) ? art : nextArticle().id));
+  else if (view === "corso") go("corso");
+  else route();
+}
+$$("#verSw button").forEach((b) => (b.onclick = () => setVer(b.dataset.ver)));
+
+/* flashcard col pollice: tocco per girare, scorrimento a destra «la sapevo», a sinistra «non la sapevo» */
+(() => {
+  const box = $("#fcCard"); if (!box) return;
+  let x0 = null, y0 = 0;
+  box.addEventListener("pointerdown", (ev) => { if (ev.pointerType === "mouse" || ev.target.closest("button")) return; x0 = ev.clientX; y0 = ev.clientY; });
+  box.addEventListener("pointermove", (ev) => {
+    if (x0 == null || !fc.shown) return;
+    const dx = ev.clientX - x0; if (Math.abs(dx) < Math.abs(ev.clientY - y0)) return;
+    box.style.transform = `translateX(${dx * 0.6}px) rotate(${dx / 40}deg)`; box.dataset.swipe = dx > 40 ? "si" : dx < -40 ? "no" : "";
+  });
+  const fine = (ev) => {
+    if (x0 == null) return;
+    const dx = ev.clientX - x0, dy = ev.clientY - y0; x0 = null; box.style.transform = ""; box.dataset.swipe = "";
+    if (!fc.w) return;
+    if (!fc.shown) { if (Math.abs(dx) < 12 && Math.abs(dy) < 12) revealCard(); return; }
+    if (Math.abs(dx) > 80 && Math.abs(dx) > Math.abs(dy)) rateCard(dx > 0);
+  };
+  box.addEventListener("pointerup", fine);
+  box.addEventListener("pointercancel", () => { x0 = null; box.style.transform = ""; box.dataset.swipe = ""; });
+})();
+
+/* offline e installabile: il service worker funziona su https e su localhost */
+if ("serviceWorker" in navigator && (location.protocol === "https:" || ["localhost", "127.0.0.1"].includes(location.hostname))) {
+  addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+}
+applyVer();
 loadMedia();
 route();
 })();

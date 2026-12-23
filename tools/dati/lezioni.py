@@ -1,6 +1,6 @@
 """Impara: le spiegazioni, in italiano semplice, per chi parte da zero.
 
-CAPITOLI: (numero, titolo, sottotitolo)
+CAPITOLI: (numero, titolo, sottotitolo, versione)
 ARTICOLI: un argomento ciascuno, con blocchi:
   ("p", testo)                       un paragrafo (si può usare <b> e <i>)
   ("ex", [(arabo, arabizi, italiano)]) esempi da ascoltare
@@ -14,30 +14,31 @@ ARTICOLI: un argomento ciascuno, con blocchi:
 """
 
 CAPITOLI = [
-    (0, "Prima di cominciare", "Che arabo stai imparando"),
-    (1, "L'alfabeto", "28 lettere, da destra a sinistra"),
-    (2, "Vocali e lettura", "I segni sopra e sotto le lettere"),
-    (3, "I suoni del libanese", "Cosa cambia rispetto all'MSA"),
-    (4, "Saluti e cortesia", "Marḥaba, kīfak, shukran"),
-    (5, "Pronomi e presentarsi", "Io, tu, lui; questo e quello"),
-    (6, "Numeri", "Contare, i prezzi, l'età"),
-    (7, "Domande", "Shu, mīn, wēn, lēsh"),
-    (8, "Avere, volere, potere", "ʿande, badde, fiyye, lēzem"),
-    (9, "Il presente", "Il prefisso b- e il progressivo ʿam"),
-    (10, "La negazione", "Mā e mish"),
-    (11, "Il passato", "Katabt, katab, katbet"),
-    (12, "Il futuro", "Raḥ + verbo"),
-    (13, "Aggettivi e colori", "Maschile, femminile, plurale"),
-    (14, "Famiglia, casa e possessivi", "Bayye, emme, bēte"),
-    (15, "Cibo e spesa", "Ordinare, pagare, trattare"),
-    (16, "In città e dal medico", "Strade, taxi, salute"),
-    (17, "Giorni, ore e stagioni", "Il tempo che passa"),
-    (18, "Espressioni libanesi", "Yalla, khalaṣ, walla"),
-    (19, "MSA e libanese a confronto", "Le stesse frasi nelle due lingue"),
-    (20, "Modi di dire", "Akal asabi3o wara: parlare per immagini"),
-    (21, "I connettivi", "W, bas, la2ennu · wa, lākin, li-anna"),
-    (22, "La grammatica dell'MSA", "Radici, casi, forme del verbo"),
-    (23, "L'MSA dei giornali", "Notizie, numeri e opinioni"),
+    # (numero, titolo, sottotitolo, versione): "tutti" sta in Libanle e in MSArable, "leb" solo in Libanle.
+    # I capitoli di MSArable sono in msa.py. L'ordine di Impara è: questi fino al 24, poi quelli di MSArable, poi il 19.
+    (0, "Prima di cominciare", "Che arabo stai imparando", "tutti"),
+    (1, "L'alfabeto", "28 lettere, da destra a sinistra", "tutti"),
+    (2, "Vocali e lettura", "I segni sopra e sotto le lettere", "tutti"),
+    (3, "I suoni del libanese", "Cosa cambia rispetto all'MSA", "leb"),
+    (4, "Saluti e cortesia", "Marḥaba, kīfak, shukran", "leb"),
+    (5, "Pronomi e presentarsi", "Io, tu, lui; questo e quello", "leb"),
+    (6, "Numeri", "Contare, i prezzi, l'età", "leb"),
+    (7, "Domande", "Shu, mīn, wēn, lēsh", "leb"),
+    (8, "Avere, volere, potere", "ʿande, badde, fiyye, lēzem", "leb"),
+    (9, "Il presente", "Il prefisso b- e il progressivo ʿam", "leb"),
+    (10, "La negazione", "Mā e mish", "leb"),
+    (11, "Il passato", "Katabt, katab, katbet", "leb"),
+    (12, "Il futuro", "Raḥ + verbo", "leb"),
+    (13, "Aggettivi e colori", "Maschile, femminile, plurale", "leb"),
+    (14, "Famiglia, casa e possessivi", "Bayye, emme, bēte", "leb"),
+    (15, "Cibo, spesa e vestiti", "Ordinare, pagare, trattare", "leb"),
+    (16, "In città e dal medico", "Strade, taxi, salute", "leb"),
+    (17, "Giorni, mesi e meteo", "Il tempo che passa e quello che fa", "leb"),
+    (18, "Espressioni libanesi", "Yalla, khalaṣ, walla", "leb"),
+    (20, "Modi di dire", "Akal asabi3o wara: parlare per immagini", "leb"),
+    (21, "I connettivi", "W, bas, la2ennu, iza", "leb"),
+    (24, "Lavoro e tempo libero", "Shu btishteghel? Shu bta3mel bel-weekend?", "leb"),
+    (19, "MSA e libanese a confronto", "Le stesse frasi nelle due lingue", "tutti"),
 ]
 
 ARTICOLI = [
@@ -424,7 +425,7 @@ ARTICOLI = [
         ("ex", [("إذا بتجي منروح سوا", "iza btiji mnru7 sawa", "se vieni andiamo insieme"), ("إذا بدك", "iza baddak", "se vuoi"), ("لو بعرف كنت قلتلك", "law ba3ref kent 2eltellak", "se lo avessi saputo te l'avrei detto"), ("لو عندي مصاري كنت سافرت", "law 3ande masare kent sefert", "se avessi i soldi avrei viaggiato")]),
         ("box", "msa", "In arabo standard", "<i>idhā</i> + passato per il se possibile (<i>idhā jiʾta dhahabnā maʿan</i>); <i>in</i> nei testi più formali; <i>law</i> … <i>la-</i> per l'irreale (<i>law kāna ʿindī māl, la-sāfartu</i>); <i>lawlā</i>, «se non fosse per»: <i>lawlā l-maṭar la-kharajnā</i>, se non fosse per la pioggia saremmo usciti."),
     ]),
-    dict(id="connettivi-msa", cap=21, titolo="I connettivi dell'arabo standard", blocchi=[
+    dict(id="connettivi-msa", cap=50, titolo="I connettivi dell'arabo standard", blocchi=[
         ("p", "Nell'MSA scritto i connettivi sono più numerosi e più precisi: un articolo di giornale ne usa uno quasi in ogni frase. Qui trovi i più comuni, divisi per funzione, con l'equivalente libanese."),
         ("tab", ["Serve a", "MSA", "Libanese"], [
             ["e poi", "ثمّ · thumma", "w ba3den"],
@@ -461,13 +462,13 @@ ARTICOLI = [
         ("parole", "radici"),
         ("box", "libro", "Nei libri", "Eckehard Schulz, <i>A Student Grammar of Modern Standard Arabic</i> (Cambridge University Press), apre la grammatica con radice e schema, prima ancora dei verbi: è la chiave di tutto il vocabolario arabo."),
     ]),
-    dict(id="frase-msa", cap=22, titolo="Frase nominale e frase verbale", blocchi=[
+    dict(id="frase-msa", cap=31, titolo="Frase nominale e frase verbale", blocchi=[
         ("p", "In MSA le frasi sono di due tipi. La <b>frase nominale</b> comincia con un nome e spesso non ha verbo: <i>al-baytu kabīrun</i> (la casa è grande). Il verbo «essere» al presente non si dice, proprio come in libanese (<i>el-bet kbir</i>)."),
         ("p", "La <b>frase verbale</b> comincia con il verbo, poi viene il soggetto: <i>kataba ṭ-ṭālibu d-darsa</i> (lo studente ha scritto la lezione, alla lettera «ha scritto lo studente la lezione»). Se il verbo viene prima resta al singolare anche con un soggetto plurale: <i>kataba ṭ-ṭullābu</i>, gli studenti hanno scritto. In libanese il soggetto di solito viene prima: <i>el-tlemiz katabo</i>."),
         ("ex", [("البيتُ كبيرٌ", "al-baytu kabirun", "la casa è grande"), ("الطالبةُ لبنانيةٌ", "at-taliba lubnaniyya", "la studentessa è libanese"), ("كتبَ الطالبُ الدرسَ", "kataba t-talibu d-darsa", "lo studente ha scritto la lezione"), ("ذهبَ الأولادُ إلى المدرسة", "dhahaba l-awladu ila l-madrasa", "i ragazzi sono andati a scuola")]),
         ("box", "libro", "Nei libri", "<i>Lughatuna al-Fusha</i> di Samia Louis comincia proprio così, nel libro uno: frasi nominali per presentarsi e chiedere delle persone (<i>man hādhā? hādhā Wagdī</i>), prima di arrivare ai verbi."),
     ]),
-    dict(id="casi", cap=22, titolo="I casi e il tanwīn", blocchi=[
+    dict(id="casi", cap=34, titolo="I casi e il tanwīn", blocchi=[
         ("p", "L'MSA ha tre <b>casi</b>, segnati dalla vocale finale: <b>-u</b> per il soggetto (nominativo), <b>-a</b> per l'oggetto (accusativo), <b>-i</b> dopo una preposizione o dopo un altro nome (genitivo). Senza articolo il nome prende il <b>tanwīn</b>, la vocale finale con una -n: <i>kitābun, kitāban, kitābin</i>."),
         ("tab", ["Caso", "Con al-", "Senza al-", "Quando"], [
             ["nominativo", "الكتابُ · al-kitabu", "كتابٌ · kitabun", "soggetto; frase nominale"],
@@ -477,12 +478,12 @@ ARTICOLI = [
         ("p", "Nei testi le vocali finali non si scrivono, tranne la <i>-an</i> dell'accusativo, che si vede (<b>ـًا</b>). Al telegiornale molti le saltano in fondo alla frase. Il libanese le ha perse tutte: <i>ktab</i>, sempre uguale. Per leggere basta riconoscerle; per parlare un MSA corretto vanno imparate."),
         ("box", "attenzione", "Le hai già sentite", "La <i>-an</i> dell'accusativo resta anche in libanese, nelle parole venute dall'MSA: <i>shukran</i>, <i>ahlan</i>, <i>abadan</i>, <i>tab3an</i> (certo), <i>dayman</i> (sempre)."),
     ]),
-    dict(id="idafa", cap=22, titolo="L'iḍāfa: il libro dello studente", blocchi=[
+    dict(id="idafa", cap=34, titolo="L'iḍāfa: il libro dello studente", blocchi=[
         ("p", "Per dire «il libro dello studente» l'arabo mette i due nomi uno dopo l'altro: <i>kitābu ṭ-ṭālibi</i>. Il primo nome <b>non prende l'articolo</b> né il tanwīn; il secondo va al genitivo. La costruzione si chiama <b>iḍāfa</b>, «aggiunta»."),
         ("p", "Se il primo nome finisce in <i>-a</i> (tā' marbūṭa), la t si pronuncia: <i>madrasa</i> → <i>madrasatu l-banāt</i>, la scuola delle ragazze. In libanese è uguale: <i>bet Rami</i> (la casa di Rami), <i>madraset el-banet</i>. L'iḍāfa fa anche i nomi composti: <i>maktab al-barīd</i> (ufficio postale), <i>jawāz safar</i> (passaporto)."),
         ("ex", [("كتابُ الطالبِ", "kitabu t-talibi", "il libro dello studente"), ("بابُ البيتِ", "babu l-bayti", "la porta della casa"), ("مدرسةُ البناتِ", "madrasatu l-banati", "la scuola delle ragazze"), ("مكتب البريد", "maktab al-barid", "l'ufficio postale"), ("بيت رامي", "bet rami", "la casa di Rami (libanese)")]),
     ]),
-    dict(id="verbo-msa", cap=22, titolo="Il verbo in MSA: passato e presente", blocchi=[
+    dict(id="verbo-msa", cap=36, titolo="Il verbo in MSA: passato e presente", blocchi=[
         ("p", "Il verbo dell'MSA funziona come quello libanese, con più desinenze. Il <b>passato</b> aggiunge suffissi: <i>katab-tu</i> (ho scritto), <i>katab-a</i> (ha scritto). Il <b>presente</b> aggiunge prefissi e a volte suffissi: <i>a-ktub-u</i> (scrivo), <i>ta-ktub-īna</i> (scrivi, a una donna). Non c'è il <i>b-</i> del libanese: <i>aktubu</i>, non <i>bektob</i>."),
         ("tab", ["", "Passato", "Presente", "Libanese"], [
             ["أنا · ana", "كتبتُ · katabtu", "أكتبُ · aktubu", "bektob"],
@@ -513,7 +514,7 @@ ARTICOLI = [
         ("p", "La forma IX (<i>ifʿalla</i>) si usa quasi solo per i colori: <i>iḥmarra</i>, diventare rosso. In libanese le forme ci sono tutte, più corte: <i>t3allam</i> (imparare), <i>sefar</i> (viaggiare), <i>esta3mal</i> (usare)."),
         ("box", "libro", "Nei libri", "Nelle tavole di Schulz le forme II–X stanno una accanto all'altra, con passato, presente, participio e nome verbale: è il modo più veloce per vederle tutte insieme. Gli esercizi «Che forma è?» del capitolo ti allenano a riconoscerle."),
     ]),
-    dict(id="negazione-msa", cap=22, titolo="Negare in MSA: lā, lam, lan, laysa", blocchi=[
+    dict(id="negazione-msa", cap=38, titolo="Negare in MSA: lā, lam, lan, laysa", blocchi=[
         ("p", "Il libanese nega quasi tutto con <i>ma</i> e <i>mish</i>. L'MSA ha una parola diversa per ogni tempo:"),
         ("tab", ["Parola", "Nega", "Esempio", "Libanese"], [
             ["لا · la", "il presente", "لا أفهم · la afhamu, non capisco", "ma befham"],
@@ -527,7 +528,7 @@ ARTICOLI = [
     ]),
     # ------------------------------------------------------------------ 23
     dict(id="notizie", cap=23, titolo="Leggere una notizia", blocchi=[
-        ("p", "L'MSA è la lingua del telegiornale e dei giornali, da Beirut al Cairo. Le notizie usano poche costruzioni che tornano sempre: il verbo all'inizio (<i>qāla r-raʾīs</i>, ha detto il presidente), il futuro con <i>sa-</i>, i numeri con <i>bil-miʾa</i> (per cento) e i connettivi del capitolo 21."),
+        ("p", "L'MSA è la lingua del telegiornale e dei giornali, da Beirut al Cairo. Le notizie usano poche costruzioni che tornano sempre: il verbo all'inizio (<i>qāla r-raʾīs</i>, ha detto il presidente), il futuro con <i>sa-</i>, i numeri con <i>bil-miʾa</i> (per cento) e i connettivi."),
         ("p", "Le parole qui sotto sono tra le più frequenti nei titoli. In libanese si dicono quasi uguali, con la pronuncia del dialetto: <i>ḥukūma</i> → <i>7ukume</i>, <i>dawla</i> → <i>dawle</i>."),
         ("ex", [("قال الرئيس إنّ الحكومة ستجتمع غدًا", "qala r-ra2isu inna l-7ukumata sa-tajtami3u ghadan", "il presidente ha detto che il governo si riunirà domani"), ("ارتفعت نسبة البطالة إلى عشرين بالمئة", "irtafa3at nisbatu l-batalati ila 3ishrina bil-mi2a", "la disoccupazione è salita al venti per cento"), ("تجري الانتخابات في شهر أيار", "tajri l-intikhabatu fi shahri ayyar", "le elezioni si tengono a maggio")]),
         ("parole", "notizie"),
@@ -539,4 +540,43 @@ ARTICOLI = [
         ("parole", "opinione"),
         ("p", "Nell'Allenamento il capitolo finisce con un «boss»: un notiziario in MSA da ascoltare e capire."),
     ]),
+    # ------------------------------------------------------------------ 15, 17, 24: le lezioni aggiunte con la divisione in Libanle e MSArable
+    dict(id="vestiti", cap=15, titolo="Vestiti e negozi", blocchi=[
+        ("p", "In un negozio di Beirut il libanese si mescola con il francese e l'inglese: la taglia è <i>medium</i> o <i>large</i>, il camerino a volte è la <i>cabine</i>. Le parole di base però sono arabe, e molte sono diverse dall'MSA: <i>tyeb</i> (vestiti) invece di <i>malābis</i>, <i>ṣabbāṭ</i> (scarpe) invece di <i>ḥidhāʾ</i>."),
+        ("ex", [("عم دوّر على كنزة للشتي", "3am dawwer 3ala kanze lal-sheti", "cerco un maglione per l'inverno"), ("فيّي جرّبو؟", "fiyye jarrbo?", "posso provarlo?"), ("شوي زغير عليّ، في أكبر؟", "shway zghir 3alayye, fi akbar?", "mi sta un po' piccolo, c'è più grande?"), ("بيلبقلك كتير", "byilba2lak ktir", "ti sta molto bene")]),
+        ("p", "Per chiedere il prezzo vale quello che hai visto al mercato: <i>2addesh?</i> o <i>2addesh 7a22o?</i> (quanto costa?, lett. «quanto è il suo diritto?»). Per un oggetto femminile come <i>kanze</i> si dice <i>7a22a</i>."),
+        ("parole", "vestiti"),
+        ("box", "attenzione", "Il genere", "Anche i vestiti hanno un genere, e l'aggettivo lo segue: <i>kanze zar2a</i> (un maglione blu, femminile), <i>2amis azra2</i> (una camicia blu, maschile). <i>Tyeb</i> e <i>kalset</i> sono plurali."),
+    ]),
+    dict(id="mesi-meteo", cap=17, titolo="I mesi e il tempo che fa", blocchi=[
+        ("p", "In Libano i mesi hanno nomi antichi, presi dal calendario siriaco: <i>kānūn</i>, <i>shbāṭ</i>, <i>ādār</i>… Li usano la radio, i giornali e le persone. I nomi «internazionali» (<i>yanāyir</i>, <i>fibrāyir</i>) li senti in Egitto e nel Golfo; a Beirut molti dicono anche il numero del mese: <i>shahr tlēte</i>, il mese tre, marzo."),
+        ("tab", ["Mese", "Libanese", "Mese", "Libanese"], [
+            ["gennaio", "كانون التاني · kanun el-tene", "luglio", "تمّوز · tammuz"],
+            ["febbraio", "شباط · shbat", "agosto", "آب · ab"],
+            ["marzo", "آدار · adar", "settembre", "أيلول · aylul"],
+            ["aprile", "نيسان · nisan", "ottobre", "تشرين الأوّل · teshrin el-awwal"],
+            ["maggio", "أيار · ayyar", "novembre", "تشرين التاني · teshrin el-tene"],
+            ["giugno", "حزيران · 7zayran", "dicembre", "كانون الأوّل · kanun el-awwal"],
+        ]),
+        ("parole", "mesi"),
+        ("p", "Per il tempo che fa si usa <i>el-dene</i>, «il mondo»: <i>el-dene shob</i> (fa caldo), <i>el-dene bard</i> (fa freddo), <i>el-dene 3am teshte</i> (sta piovendo). In MSA si dice <i>al-jaww</i>, l'aria: <i>al-jaww ḥārr</i>."),
+        ("ex", [("الدني حلوة اليوم", "el-dene 7elwe el-yom", "oggi fa bel tempo"), ("بكرا رح تشتي عالجبل", "bukra ra7 teshte 3al-jabal", "domani pioverà in montagna"), ("خود الشمسيّة معك", "khod el-shamsiyye ma3ak", "prendi l'ombrello")]),
+        ("parole", "meteo"),
+        ("box", "libro", "Nei libri", "Yatir Nitzany, nel volume sul libanese di <i>Conversational Arabic Quick and Easy</i>, dà i mesi con i nomi del Levante; Eckehard Schulz chiude la sua grammatica dell'MSA con la tabella delle due serie di nomi e dei mesi islamici."),
+    ]),
+    dict(id="lavoro", cap=24, titolo="Che lavoro fai?", blocchi=[
+        ("p", "Per chiedere il lavoro si dice <i>shu btishteghel?</i> (a un uomo) o <i>shu btishteghle?</i> (a una donna), dal verbo <i>ishtaghal</i>, lavorare. Per rispondere basta il nome del mestiere, senza verbo: <i>ana mhandes</i>, sono ingegnere. Al femminile si aggiunge <i>-e</i> o <i>-a</i>: <i>mhandse</i>, <i>m7amiye</i>, <i>sa7afiyye</i>."),
+        ("ex", [("شو بتشتغل؟ — أنا مهندس", "shu btishteghel? — ana mhandes", "che lavoro fai? — sono ingegnere"), ("بشتغل بشركة بالأشرفيّة", "bishteghel b-sharike bel-ashrafiyye", "lavoro in un'azienda ad Achrafieh"), ("الدوام من تسعة لخمسة", "el-dawem men tes3a la-khamse", "l'orario è dalle nove alle cinque"), ("المعاش ما بيكفّي", "el-ma3ash ma bikaffe", "lo stipendio non basta")]),
+        ("parole", "lavoro"),
+        ("p", "Molti mestieri sono participi, come in MSA: <i>mhandes</i> (ingegnere), <i>mtarjem</i> (traduttore), <i>mwazzaf</i> (impiegato). Il libanese li accorcia: la <i>mu-</i> iniziale dell'MSA diventa una <i>m</i> sola (<i>muhandis</i> → <i>mhandes</i>)."),
+        ("box", "msa", "In arabo standard", "«Che lavoro fai?» è <i>mādhā taʿmal?</i>; «lavoro in un'azienda» è <i>aʿmalu fī sharika</i>. Lo stipendio è <i>rātib</i>, non <i>maʿāsh</i> (che in MSA vuol dire soprattutto pensione)."),
+    ]),
+    dict(id="tempo-libero", cap=24, titolo="Il tempo libero", blocchi=[
+        ("p", "Il fine settimana libanese ha i suoi riti: il mare d'estate, la montagna e la neve d'inverno (Faraya è a un'ora da Beirut), le serate (<i>sahra</i>) fuori, il narghilè (<i>argīle</i>) e il backgammon (<i>ṭāwle</i>) al caffè. Per invitare qualcuno: <i>baddak nitla3 sawa?</i>, vuoi che usciamo insieme?"),
+        ("ex", [("شو بتعمل بالويكند؟", "shu bta3mel bel-weekend?", "che fai nel fine settimana?"), ("بدّك نطلع عالجبل؟", "baddak nitla3 3al-jabal?", "ti va di andare in montagna?"), ("بحبّ إسمع موسيقى", "b7ebb isma3 musi2a", "mi piace ascoltare la musica"), ("مين ربح؟", "min rebe7?", "chi ha vinto?")]),
+        ("parole", "svago"),
+        ("p", "Dopo <i>b7ebb</i> (mi piace), <i>badde</i> (voglio) e <i>fiyye</i> (posso) il secondo verbo va al presente senza la <i>b-</i>: <i>b7ebb el3ab</i> (mi piace giocare), non <i>b7ebb bel3ab</i>."),
+        ("p", "Il capitolo finisce con due dialoghi da ascoltare: una chiacchierata sul lavoro e un invito per il sabato."),
+    ]),
 ]
+
