@@ -1,0 +1,11 @@
+# video e sottotitoli scaricati: restano dei loro autori
+media/*
+!media/LEGGIMI.txt
+# file di lavoro
+.taste-skill/
+__pycache__/
+*.pyc
+.DS_Store
+# i libri non vanno mai nel repository
+*.pdf
+*.epub

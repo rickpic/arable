@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#da291c">
+<title>ARABLE</title>
+<meta name="claude:search" content="Arable è un sito per imparare l'arabo libanese e l'arabo standard (MSA), con lezioni in italiano, l'alfabeto da toccare e ascoltare, più di duemila esercizi, flashcard, una sfida al giorno e un corso di video YouTube diviso in moduli. È nei colori della bandiera libanese: bande rosse, bianco e il cedro verde. Ricorda Duolingo e Wordle.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&family=Noto+Naskh+Arabic:wght@400;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-view="home">
+<a class="skip" href="#main">Vai al contenuto</a>
+
+<!-- la banda rossa in alto: sul telefono le sezioni scendono in una barra in basso -->
+<header class="topnav">
+  <button class="brand" id="logoBtn" aria-label="Arable, torna a Oggi">
+    <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#fff"/></svg>
+    <span translate="no">Arable</span>
+  </button>
+  <nav class="navlinks" id="tabs" aria-label="Sezioni">
+    <button data-go="oggi" class="on"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5V20a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/></svg><span>Oggi</span></button>
+    <button data-go="impara"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5zM4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></svg><span>Impara</span></button>
+    <button data-go="allenamento"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg><span>Allenamento</span></button>
+    <button data-go="corso"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m10 8.5 5.5 3.5-5.5 3.5z"/></svg><span>Corso</span></button>
+    <button data-go="parole"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="14" height="14" rx="3"/><path d="M7 3h11a3 3 0 0 1 3 3v11"/></svg><span>Parole</span></button>
+    <button data-go="prova"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg><span>Prova</span></button>
+  </nav>
+  <div class="navutil">
+    <button id="btnTheme" title="Tema chiaro o scuro" aria-label="Cambia tema"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/></svg></button>
+    <button id="btnHelp" title="Come funziona" aria-label="Come funziona"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.4c-.6.3-1 .8-1 1.5v.6M12 17h.01"/></svg></button>
+  </div>
+</header>
+
+<main id="main">
+  <!-- OGGI: il primo schermo è la bandiera. Banda rossa, banda bianca con il saluto e il cedro, banda rossa con i numeri -->
+  <section id="vOggi" data-view="oggi">
+    <div class="flag">
+      <div class="band">
+        <div>
+          <div class="hello">
+            <p class="greet-ar" id="greetAr" lang="ar">صباح الخير</p>
+            <h1 class="greet" id="greet">Saba7 el-khayr.</h1>
+          </div>
+          <p class="lede" id="homeDate"></p>
+          <div class="row cta"><button class="btn primary big" id="btnHero">Inizia la sfida di oggi</button><button class="btn ghost big" id="btnStart">Comincia da Impara</button></div>
+        </div>
+      </div>
+      <div class="cedar" id="heroCedar" aria-hidden="true"></div>
+    </div>
+    <div class="kband"><div class="kstrip" id="kpis"></div></div>
+    <div class="screen home-grid">
+      <div class="grid12">
+        <div class="panel daily s8 rv" id="dailyBox"></div>
+        <div class="panel s4 rv" style="--i:1"><h2>Avanzamento</h2><div class="rings" id="rings"></div></div>
+        <div class="panel s6 nextlez rv" id="nextBox"></div>
+        <div class="panel s6 ripasso rv" style="--i:1" id="ripBox"></div>
+        <div class="panel s12 rv">
+          <div class="cardhead"><h2>Capitoli</h2><span class="meta">esercizi risolti per capitolo</span></div>
+          <div class="bars" id="bars"></div>
+          <div class="row actions"><button class="btn primary" id="btnContinua">Continua ad allenarti</button><button class="btn" id="btnProvaHome">Prova a tempo</button></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- IMPARA -->
+  <section id="vImpara" data-view="impara" class="screen hidden">
+    <div class="impwrap">
+      <nav class="impnav" id="impNav" aria-label="Argomenti"></nav>
+      <article class="impart" id="impArt"></article>
+    </div>
+  </section>
+
+  <!-- ALLENAMENTO -->
+  <section id="vAllenamento" data-view="allenamento" class="screen hidden">
+    <header class="titlerow">
+      <div><h1 class="title">Allenamento</h1><p class="lede" id="listInfo"></p></div>
+      <div class="row"><button class="btn" id="btnRandom">Uno a caso</button><button class="btn primary" id="btnBegin">Inizia dal primo da fare</button></div>
+    </header>
+    <div class="train">
+      <aside class="panel side" id="chSide">
+        <div class="cardhead"><h2><button class="sidetoggle" id="chToggle" aria-expanded="false" aria-controls="chList">Capitoli <span class="meta" id="chCount"></span></button></h2><div class="quick"><button class="linkbtn" id="chAll">Tutti</button><button class="linkbtn" id="chNone">Nessuno</button></div></div>
+        <div class="chlist" id="chList"></div>
+        <p class="tip">Doppio clic su un capitolo per tenere solo quello.</p>
+      </aside>
+      <div>
+        <div class="tabsrow">
+          <div class="tabs2" id="fState" role="group" aria-label="Stato"><button data-v="">Tutti</button><button data-v="todo">Da fare</button><button data-v="done">Risolti</button><button data-v="review">Da ripassare</button></div>
+          <span class="sp"></span>
+          <button class="linkbtn" id="btnReset">Azzera filtri</button>
+        </div>
+        <div class="toolbar">
+          <div class="search"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="fQ" autocomplete="off" spellcheck="false" placeholder="Cerca una parola, in italiano, arabizi o arabo" aria-label="Cerca"></div>
+          <div class="fgroup"><span class="flab">Livello</span><div class="chips2" id="fLiv"></div></div>
+          <div class="fgroup"><span class="flab">Tipo</span><div class="chips2" id="fTipo"></div></div>
+        </div>
+        <div class="meter" aria-hidden="true"><i id="listMeter"></i></div>
+        <div id="groups"></div>
+        <div class="more"><button class="btn hidden" id="btnMore">Mostra altri</button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ESERCIZIO -->
+  <section id="vEs" data-view="es" class="hidden">
+    <div class="provabar hidden" id="provaBar"></div>
+    <div class="screen eswrap">
+      <div class="crumbs"><button class="crumb" id="esBack">Allenamento</button><span aria-hidden="true">›</span><span id="esWhere"></span></div>
+      <div class="escard" id="esCard"></div>
+      <p class="keyhint" id="keyHint">Tasti: 1–4 o a–d per rispondere · Invio per andare avanti · spazio per ascoltare</p>
+    </div>
+  </section>
+
+  <!-- CORSO VIDEO -->
+  <section id="vCorso" data-view="corso" class="screen hidden">
+    <header class="titlerow"><div><h1 class="title">Corso video</h1><p class="lede">Le migliori lezioni gratuite di libanese e di arabo standard su YouTube, in 15 moduli che seguono i capitoli di Impara, con gli appunti in italiano.</p></div></header>
+    <div class="corso">
+      <aside class="panel side"><h2>Moduli</h2><div class="modlist" id="modList"></div></aside>
+      <div class="corsomain">
+        <div class="panel">
+          <div class="cardhead"><h2 id="mTitle"></h2><span class="meta" id="mSub"></span></div>
+          <div class="videowrap" id="player"></div>
+          <div class="vidnav"><div class="nowplay" id="nowPlay" aria-live="polite"></div>
+            <div class="row"><button class="btn small" id="lezPrev">‹ Precedente</button><button class="btn small" id="lezNext">Successiva ›</button></div></div>
+        </div>
+        <div class="grid12">
+          <div class="panel s7"><div class="cardhead"><h2>Lezioni del modulo</h2><span class="meta" id="mCount"></span></div><div class="lezlist" id="mLez"></div></div>
+          <div class="panel s5"><h2>Appunti</h2><div class="appunti" id="mApp"></div>
+            <div class="row actions"><button class="btn primary" id="mEs">Esercizi di questi capitoli</button><button class="btn" id="mImp">Leggi la lezione</button></div></div>
+        </div>
+        <div class="panel"><div class="cardhead"><h2>Canali</h2><span class="meta">gli autori delle lezioni</span></div><div class="fonti" id="canali"></div></div>
+        <div class="panel"><div class="cardhead"><h2>Libri e corsi</h2><span class="meta">le fonti degli appunti di Arable</span></div><div class="fonti" id="fonti"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PAROLE: flashcard con le scatole di Leitner e il dizionario -->
+  <section id="vParole" data-view="parole" class="screen hidden">
+    <header class="titlerow"><div><h1 class="title">Parole</h1><p class="lede">Le flashcard ti ripropongono più spesso le parole che non sai. Ogni parola sale di una scatola quando la sai e torna alla prima quando la sbagli.</p></div></header>
+    <div class="flash">
+      <div class="card3" id="fcCard"></div>
+      <div class="panel">
+        <h2>Il tuo mazzo</h2>
+        <div class="boxes" id="fcBoxes"></div>
+        <label class="flab" for="fcTema">Tema</label>
+        <select id="fcTema"></select>
+        <div class="row actions"><label class="row meta"><input type="checkbox" id="fcRev"> Mostra prima l'italiano</label></div>
+        <p class="tip" id="fcInfo"></p>
+      </div>
+    </div>
+    <div class="panel dict" style="margin-top:16px">
+      <div class="cardhead"><h2>Dizionario</h2><span class="meta" id="dictCount"></span></div>
+      <div class="search" style="margin-bottom:12px"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="dQ" autocomplete="off" spellcheck="false" placeholder="Cerca in italiano, arabizi o arabo" aria-label="Cerca nel dizionario"></div>
+      <div class="rowd hd"><span></span><span>Libanese</span><span>Arabizi</span><span>Italiano</span><span class="msa">Arabo standard</span></div>
+      <div id="dictRows"></div>
+      <div class="more"><button class="btn hidden" id="dMore">Mostra altre</button></div>
+    </div>
+  </section>
+
+  <!-- PROVA A TEMPO -->
+  <section id="vProva" data-view="prova" class="screen hidden">
+    <header class="titlerow"><div><h1 class="title">Prova a tempo</h1><p class="lede">Domande di tutti i tipi da risolvere entro un tempo limite. Le soluzioni si vedono solo alla consegna, come in un esame.</p></div></header>
+    <div class="provagrid">
+      <div class="panel">
+        <h2>Nuova prova</h2>
+        <div class="fields">
+          <label for="pN">Domande</label><select id="pN"><option>10</option><option selected>20</option><option>30</option><option>50</option></select>
+          <label for="pTime">Durata</label><select id="pTime"><option value="5">5 minuti</option><option value="10" selected>10 minuti</option><option value="20">20 minuti</option><option value="30">30 minuti</option></select>
+          <label for="pLiv">Livello</label><select id="pLiv"><option value="mix" selected>Misto, con un dialogo</option><option value="1">Solo facili</option><option value="3">Difficili e boss</option></select>
+          <label for="pCh">Capitoli</label><select id="pCh"></select>
+        </div>
+        <div class="row actions"><button class="btn primary" id="btnProvaStart">Inizia la prova</button><button class="btn hidden" id="btnProvaResume">Riprendi la prova in corso</button></div>
+      </div>
+      <div class="panel">
+        <h2>Come si calcola</h2>
+        <table class="ft">
+          <tr><td>Risposta giusta</td><td class="num">1 punto</td></tr>
+          <tr><td>Dialogo (tre domande)</td><td class="num">1 punto per domanda</td></tr>
+          <tr><td>Risposta sbagliata o saltata</td><td class="num">0</td></tr>
+          <tr><td>Risultato</td><td class="num">punti ÷ massimo</td></tr>
+        </table>
+        <h3>Prove precedenti</h3>
+        <div class="hist" id="provaHist"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- la banda rossa in basso -->
+<footer class="foot">
+  <div class="in">
+    <div class="name" translate="no">Arable</div>
+    <p>Libanese e arabo standard, dalla sorella di Pythonle. I video sono degli autori dei canali citati nel Corso; i progressi restano in questo browser.</p>
+  </div>
+</footer>
+
+<div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+
+<div class="modal hidden" id="help" role="dialog" aria-modal="true" aria-labelledby="helpT"><div class="panel">
+  <h2 id="helpT">Come funziona</h2>
+  <ul class="rules">
+    <li><b>Oggi</b>: dieci domande al giorno, una per tipo, di livello facile e medio, uguali per tutti. Il risultato si copia come quello di Wordle.</li>
+    <li><b>Impara</b>: 20 capitoli in ordine, dall'alfabeto alle differenze tra MSA e libanese. Il ▶ fa leggere le parole.</li>
+    <li><b>Allenamento</b>: più di 2400 esercizi. Tipi: lettere, leggi, suoni, significato, traduci, scrivi in arabizi, ascolto, metti in ordine, coniuga, MSA ↔ libanese, dialoghi (i boss).</li>
+    <li><b>Corso</b>: 143 lezioni video in 15 moduli. Spunta le lezioni che hai visto. Se scarichi un video in <code>media/&lt;id&gt;.mp4</code>, il sito lo riproduce da lì.</li>
+    <li><b>Parole</b>: flashcard con cinque scatole. Una parola sbagliata torna alla prima.</li>
+    <li><b>Prova</b>: un test a tempo con il punteggio in percentuale.</li>
+    <li><b>Arabizi</b>: 2 = hamza o qāf, 3 = ʿayn, 7 = ḥā'. Quando scrivi, il sito accetta le varianti comuni.</li>
+  </ul>
+  <p class="meta" id="voiceInfo"></p>
+  <div class="row actions"><button class="btn primary" data-close>Ho capito</button></div>
+</div></div>
+
+<div class="modal hidden" id="resBox" role="dialog" aria-modal="true" aria-labelledby="resT"><div class="panel">
+  <h2 id="resT">Risultato</h2>
+  <div class="score num" id="resScore"></div>
+  <p class="meta" id="resInfo"></p>
+  <div class="sharebox hidden" id="resShare"></div>
+  <div id="resList"></div>
+  <div class="row actions"><button class="btn primary" id="resCopy">Copia il risultato</button><button class="btn" data-close>Chiudi</button></div>
+</div></div>
+
+<script src="dati.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

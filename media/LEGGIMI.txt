@@ -1,0 +1,12 @@
+ARABLE · la cartella dei video scaricati
+
+Se scarichi una lezione del Corso, mettila qui con l'id del video YouTube come nome:
+
+  media/wYbFCKVBQiU.mp4        il video (va bene anche .webm o .m4v)
+  media/wYbFCKVBQiU.it.vtt     i sottotitoli, se li hai (anche .en.vtt, .ar.vtt o solo .vtt)
+
+L'id è la parte dopo "watch?v=" nell'indirizzo del video. Quando il sito gira con serve.py,
+il Corso riproduce il file da qui invece che da YouTube, anche senza internet.
+I file di questa cartella restano tuoi: il sito li legge soltanto.
+
+Per scaricare un modulo intero c'è tools/scarica.py (serve yt-dlp): vedi DOCUMENTAZIONE.md.
