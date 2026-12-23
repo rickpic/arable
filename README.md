@@ -20,6 +20,10 @@ I colori sono quelli della bandiera libanese: le bande sono la barra in alto e i
 
 ## Aprire il sito
 
+Il modo più semplice: **[rickpic.github.io/arable](https://rickpic.github.io/arable/)**, dal computer o dall'iPhone, senza installare niente. I progressi restano nel browser che usi.
+
+Per averlo sul tuo computer (e per guardare i video scaricati in `media/`):
+
 Serve **Python 3** ([python.org](https://www.python.org/downloads/)).
 
 - **Mac**: doppio clic su `Mac/Apri ARABLE.command`. La prima volta macOS può bloccarlo: clic destro → Apri → Apri. Si apre il browser su `http://localhost:8779`; lascia aperta la finestra del Terminale mentre usi il sito.
@@ -42,7 +46,7 @@ python3 serve.py --rete
 
 Il server scrive l'indirizzo da aprire in Safari (per esempio `http://192.168.1.20:8779`). Poi Condividi → **Aggiungi alla schermata Home**: Arable diventa un'icona con il cedro e si apre a tutto schermo. Con `--rete` il sito si vede da tutti i dispositivi della tua rete finché il server è acceso; senza, solo dal computer.
 
-Per usarlo **senza internet** serve un indirizzo `https` (per esempio GitHub Pages): lì il service worker (`sw.js`) salva il sito alla prima visita. Da `http://192.168.…` l'iPhone non permette il funzionamento offline.
+Ancora più semplice: apri [rickpic.github.io/arable](https://rickpic.github.io/arable/) in Safari e aggiungilo alla schermata Home da lì. Su quell'indirizzo il service worker (`sw.js`) salva il sito alla prima visita, e poi funziona anche **senza internet** (i video del Corso no: quelli vengono da YouTube). Da `http://192.168.…` l'iPhone non permette il funzionamento offline.
 
 Per la voce sull'iPhone: Impostazioni → Accessibilità → Contenuti letti → Voci → Arabo. Il ▶ parte dopo il primo tocco sulla pagina: è una regola di Safari.
 
