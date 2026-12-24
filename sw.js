@@ -1,7 +1,7 @@
 /* ARABLE — service worker: il sito funziona anche senza rete, dopo la prima visita.
    Prima prova la rete (così vedi sempre la versione nuova), se non c'è usa la copia salvata.
    I video della cartella media/ e /api/media non si salvano: sono grandi e solo locali. */
-const CACHE = "arable-v2";
+const CACHE = "arable-v3";
 const BASE = ["./", "index.html", "style.css", "app.js", "dati.js", "icon.svg", "manifest.webmanifest",
   "icone/icon-192.png", "icone/icon-512.png", "icone/apple-touch-icon.png"];
 

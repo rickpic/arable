@@ -111,37 +111,66 @@ function pickVoice() {
   const vs = speechSynthesis.getVoices();
   voice = vs.find((v) => /^ar[-_]LB/i.test(v.lang)) || vs.find((v) => /^ar[-_](SY|JO|PS)/i.test(v.lang)) || vs.find((v) => /^ar/i.test(v.lang)) || null;
 }
-if ("speechSynthesis" in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+if ("speechSynthesis" in window) { pickVoice(); speechSynthesis.addEventListener("voiceschanged", pickVoice); }
 const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 const TOUCH = matchMedia("(hover: none) and (pointer: coarse)").matches;
-/* su iPhone la voce parte solo dopo un tocco: al primo tocco si «sblocca» con una frase vuota e muta */
+// il browser dentro l'app Claude non ha la sintesi vocale: ogni frase «finisce» subito, senza suono
+const APP_CLAUDE = /\bClaude\/\d/.test(navigator.userAgent);
+const SITO = "rickpic.github.io/arable";
+/* ok: almeno una frase è partita davvero; muta: il browser finge di parlare ma non parla */
+const TTS = { ok: false, muta: false, avvisoT: 0, vive: [] };
+function consiglioVoce() {
+  if (APP_CLAUDE) return `Il browser dell'app Claude non legge ad alta voce. Apri Arable in Safari o in Chrome: ${SITO}`;
+  if (!voice) return IOS ? "Non trovo una voce araba: aggiungila da Impostazioni › Accessibilità › Contenuti letti › Voci › Arabo." : "Non trovo una voce araba: su Mac aggiungila da Impostazioni di Sistema › Accessibilità › Contenuti letti › Voce di sistema › Gestisci voci › Arabo.";
+  return `Questo browser non fa partire la voce. Prova Arable in Safari o in Chrome: ${SITO}`;
+}
+function avvisoVoce() {
+  if (Date.now() - TTS.avvisoT < 15000) return;
+  TTS.avvisoT = Date.now(); toast(consiglioVoce(), 8000);
+}
+/* una frase con la sua sentinella: se finisce in un lampo senza mai partire, il browser non ha parlato */
+function utt(t, rate) {
+  const u = new SpeechSynthesisUtterance(t);
+  u.lang = voice ? voice.lang : "ar-SA"; if (voice) u.voice = voice; u.rate = rate;
+  const t0 = performance.now(); let partita = false;
+  u.addEventListener("start", () => { partita = true; TTS.ok = true; TTS.muta = false; });
+  u.addEventListener("end", () => { if (!partita && !u.annullata && !TTS.ok && performance.now() - t0 < 150) { TTS.muta = true; avvisoVoce(); } });
+  u.addEventListener("error", (e) => {
+    // interrotta da noi, o bloccata perché nessuno ha ancora toccato la pagina: non è un guasto
+    if (u.annullata || TTS.ok || /interrupted|canceled|not-allowed/.test(e.error)) return;
+    TTS.muta = true; avvisoVoce();
+  });
+  // Chrome perde gli eventi delle frasi che il garbage collector si porta via: le teniamo
+  TTS.vive.push(u); if (TTS.vive.length > 40) TTS.vive.splice(0, TTS.vive.length - 40);
+  return u;
+}
+function zitto() { if (!("speechSynthesis" in window)) return; TTS.vive.forEach((u) => (u.annullata = true)); speechSynthesis.cancel(); }
+/* su iPhone la voce parte solo dopo un tocco vero (non uno scorrimento): al primo si «sblocca» con una frase muta */
 if (IOS && "speechSynthesis" in window) {
   const sblocca = () => { const u = new SpeechSynthesisUtterance(" "); u.volume = 0; speechSynthesis.speak(u); pickVoice(); };
-  addEventListener("touchend", sblocca, { once: true, passive: true });
+  addEventListener("click", sblocca, { once: true, capture: true });
 }
 let warnedVoice = false;
 function speak(text, rate = 0.82) {
   if (!text) return;
-  if (!("speechSynthesis" in window)) { toast("Questo browser non sa leggere ad alta voce."); return; }
+  if (!("speechSynthesis" in window)) { toast(`Questo browser non sa leggere ad alta voce. Prova Safari o Chrome: ${SITO}`, 8000); return; }
   if (!voice) pickVoice();
-  if (!voice && !warnedVoice) { warnedVoice = true; toast(IOS ? "Non trovo una voce araba: aggiungila da Impostazioni › Accessibilità › Contenuti letti › Voci › Arabo." : "Non trovo una voce araba: su Mac aggiungila da Impostazioni › Accessibilità › Contenuti letti."); }
-  speechSynthesis.cancel();
-  const parts = Array.isArray(text) ? text : [text];
-  for (const t of parts) {
-    const u = new SpeechSynthesisUtterance(t);
-    u.lang = voice ? voice.lang : "ar"; if (voice) u.voice = voice; u.rate = rate;
-    speechSynthesis.speak(u);
-  }
+  if (!voice && !warnedVoice && !APP_CLAUDE) { warnedVoice = true; toast(consiglioVoce(), 8000); }
+  // il tasto del silenzioso spegne anche la voce di Safari: lo diciamo una volta
+  if (IOS && voice && !localStorage.getItem("arable.silenzioso")) { localStorage.setItem("arable.silenzioso", "1"); toast("Se non senti niente, togli il silenzioso (il tasto sul lato dell'iPhone) e alza il volume.", 7000); }
+  if (speechSynthesis.speaking || speechSynthesis.pending) zitto();
+  if (speechSynthesis.paused) speechSynthesis.resume();
+  for (const t of Array.isArray(text) ? text : [text]) speechSynthesis.speak(utt(t, rate));
 }
 
 /* una parola alla volta, con la fine segnalata: serve per leggere l'alfabeto in fila */
 function speakOne(text, rate = 0.8) {
   return new Promise((res) => {
     if (!("speechSynthesis" in window)) return res();
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = voice ? voice.lang : "ar"; if (voice) u.voice = voice; u.rate = rate;
+    const u = utt(text, rate);
     const t = setTimeout(res, 2600);
-    u.onend = u.onerror = () => { clearTimeout(t); res(); };
+    u.addEventListener("end", () => { clearTimeout(t); res(); });
+    u.addEventListener("error", () => { clearTimeout(t); res(); });
     speechSynthesis.speak(u);
   });
 }
@@ -186,7 +215,7 @@ const cedarSvg = (fill, label) => `<svg viewBox="0 0 300 340" preserveAspectRati
 
 /* ------------------------------------------------------------------ avvisi e finestre */
 let toastT;
-function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.remove("hidden"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.add("hidden"), 3200); }
+function toast(msg, ms = 3200) { const t = $("#toast"); t.textContent = msg; t.classList.remove("hidden"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.add("hidden"), ms); }
 let lastFocus = null;
 function openModal(id) { lastFocus = document.activeElement; const m = $("#" + id); m.classList.remove("hidden"); const b = $("button", m); if (b) b.focus(); }
 function closeModals() { $$(".modal").forEach((m) => m.classList.add("hidden")); if (lastFocus && lastFocus.focus) lastFocus.focus(); }
@@ -241,9 +270,19 @@ function route() {
 window.addEventListener("hashchange", route);
 $$("#tabs button").forEach((b) => b.addEventListener("click", () => go(b.dataset.go)));
 $("#logoBtn").addEventListener("click", () => go("oggi"));
-$("#btnHelp").addEventListener("click", () => {
-  $("#voiceInfo").textContent = voice ? `Voce araba di questo browser: ${voice.name} (${voice.lang}). Legge con l'accento dell'arabo standard: per il suono del libanese ascolta i video del Corso.` : "Questo browser non ha una voce araba, quindi il ▶ resta muto. Su Mac: Impostazioni › Accessibilità › Contenuti letti › Voce di sistema › Gestisci voci › Arabo.";
-  openModal("help");
+function statoVoce() {
+  if (!("speechSynthesis" in window)) return `Questo browser non sa leggere ad alta voce: il ▶ resta muto. Apri Arable in Safari o in Chrome: ${SITO}`;
+  if (TTS.muta || (APP_CLAUDE && !TTS.ok)) return consiglioVoce();
+  if (!voice) return consiglioVoce();
+  const base = `Voce araba di questo browser: ${voice.name} (${voice.lang}). Legge con l'accento dell'arabo standard: per il suono del libanese ascolta i video del Corso.`;
+  if (TTS.ok) return `${base} La voce funziona: se non senti niente, alza il volume${IOS ? " e togli il silenzioso (il tasto sul lato dell'iPhone)" : ""}.`;
+  return base;
+}
+$("#btnHelp").addEventListener("click", () => { $("#voiceInfo").textContent = statoVoce(); openModal("help"); });
+$("#voiceTest").addEventListener("click", () => {
+  speak("مرحبا، أهلا وسهلا");
+  $("#voiceInfo").textContent = "Ascolta…";
+  setTimeout(() => { $("#voiceInfo").textContent = statoVoce(); }, 1200);
 });
 
 /* ================================================================== OGGI */
@@ -494,9 +533,9 @@ function wireArticle(root) {
   const play = $("#abcPlay", root);
   if (play) play.onclick = async () => {
     const my = ++abcRun; quizEnd();
-    if (play.dataset.on) { delete play.dataset.on; play.lastElementChild.textContent = "Ascolta tutto l'alfabeto"; speechSynthesis.cancel(); return; }
+    if (play.dataset.on) { delete play.dataset.on; play.lastElementChild.textContent = "Ascolta tutto l'alfabeto"; zitto(); return; }
     play.dataset.on = "1"; play.lastElementChild.textContent = "Ferma";
-    speechSynthesis.cancel();
+    zitto();
     for (const l of LETTERE) {
       if (my !== abcRun || view !== "impara") break;
       showLetter(root, l);

@@ -97,7 +97,7 @@ Il Corso mostra, in quest'ordine:
 
 ## Voce
 
-`speechSynthesis` con la prima voce `ar-LB`, poi `ar-SY`, `ar-JO`, `ar-PS`, poi qualunque voce araba. Le voci di sistema leggono l'arabo standard, quindi sul libanese l'accento non è quello giusto (per esempio leggono la qāf dove un libanese fa il colpo di glottide). Su iPhone Safari fa parlare la pagina solo dopo un tocco: al primo `touchend` `app.js` pronuncia una frase vuota e muta, e da lì il ▶ funziona.
+`speechSynthesis` con la prima voce `ar-LB`, poi `ar-SY`, `ar-JO`, `ar-PS`, poi qualunque voce araba. Le voci di sistema leggono l'arabo standard, quindi sul libanese l'accento non è quello giusto (per esempio leggono la qāf dove un libanese fa il colpo di glottide). Su iPhone Safari fa parlare la pagina solo dopo un tocco: al primo clic `app.js` pronuncia una frase vuota e muta, e da lì il ▶ funziona. Ogni frase passa da `utt()`, che la tiene in memoria (Chrome altrimenti perde gli eventi) e controlla che parta davvero: se finisce in meno di 150 ms senza l'evento `start`, il browser non ha parlato (succede nel browser dell'app Claude) e un avviso dice di aprire il sito in Safari o in Chrome. Le frasi interrotte da `zitto()` non contano come guasti. «Prova la voce», nella finestra di aiuto, mostra lo stato.
 
 ## iPhone
 

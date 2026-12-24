@@ -54,6 +54,12 @@ Per la voce sull'iPhone: Impostazioni → Accessibilità → Contenuti letti →
 
 Il ▶ usa la voce araba del sistema. Su Mac: Impostazioni di Sistema → Accessibilità → Contenuti letti → Voce di sistema → Gestisci voci → Arabo (sull'iPhone vedi sopra). Legge con l'accento dell'arabo standard: per MSArable va bene, per il suono vero del libanese ci sono i video del Corso.
 
+Se il ▶ non si sente:
+
+- **sull'iPhone** togli il silenzioso (il tasto sul lato) e alza il volume: il silenzioso spegne anche la voce di Safari;
+- **nel browser dentro l'app Claude** la voce non c'è proprio: apri il sito in Safari o in Chrome;
+- in **?** (Come funziona) c'è il tasto «Prova la voce», che dice quale voce usa il browser e se parte davvero.
+
 ## Guardare i video senza internet
 
 Metti un video nella cartella `media` con l'id YouTube come nome (`media/<id>.mp4`, e se vuoi i sottotitoli `media/<id>.it.vtt`): il Corso lo riproduce da lì. Per scaricare un modulo intero, con [yt-dlp](https://github.com/yt-dlp/yt-dlp) installato:
